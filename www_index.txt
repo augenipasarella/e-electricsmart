@@ -341,7 +341,11 @@
           </div>
 
           <form id="createWoForm" class="p-5 space-y-4">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label for="inpNotifNo" class="block text-xs font-semibold text-cyan-200 mb-1">No. Notifikasi *</label>
+                <input id="inpNotifNo" type="text" required placeholder="cth: 10045821 / NTF-001" class="cyber-input w-full rounded-xl px-3 py-2 text-sm font-mono" />
+              </div>
               <div>
                 <label for="inpReporter" class="block text-xs font-semibold text-cyan-200 mb-1">Nama Pelapor / User *</label>
                 <input id="inpReporter" type="text" required class="cyber-input w-full rounded-xl px-3 py-2 text-sm" />
@@ -949,6 +953,7 @@
           if (Array.isArray(wos)) {
             state.workOrders = wos.map(r => ({
               id: r.wo_number,
+              notifNo: r.notif_no || "",
               createdAt: r.created_label || (r.created_at ? r.created_at.slice(0, 16).replace("T", " ") : nowLabel()),
               reporter: r.reporter || "-",
               area: r.area || "PP1",
@@ -1000,6 +1005,7 @@
         try {
           await sbClient.from("work_orders").upsert({
             wo_number: wo.id,
+            notif_no: wo.notifNo || "",
             created_label: wo.createdAt,
             reporter: wo.reporter,
             area: wo.area,
@@ -1052,7 +1058,7 @@
         } catch (err) {}
       }
 
-      async function dispatchLiveWaGroup(woId, message) {
+      async function dispatchLiveWaGroup(woId, message, media = {}) {
         ensureConfigs();
         const token = (state.waConfig.apiToken || "").trim();
         const url = (state.waConfig.webhookUrl || "").trim();
@@ -1061,10 +1067,13 @@
           return { live: false, statusText: "Siap Dihubungkan (Isi Token WA)" };
         }
         try {
+          const payload = { target, message };
+          if (media.beforePhoto) payload.before_photo = media.beforePhoto;
+          if (media.afterPhoto) payload.after_photo = media.afterPhoto;
           const resp = await fetch(url, {
             method: "POST",
             headers: { "Authorization": token, "Content-Type": "application/json" },
-            body: JSON.stringify({ target, message })
+            body: JSON.stringify(payload)
           });
           if (resp.ok) return { live: true, statusText: `HTTP ${resp.status} • Live Terkirim ke WA Group` };
           return { live: false, statusText: `HTTP ${resp.status} • Cek Token/JID WA` };
@@ -1187,24 +1196,102 @@
 
       function formatWaMessage(wo) {
         const icon = wo.priority === "Emergency" ? "🔴" : (wo.priority === "Urgent" ? "🟠" : "🟢");
-        return `⚡ *NOTIFIKASI WORK ORDER BARU — e-electricsmart*\nNo WO: *${wo.id}*\nPrioritas: ${icon} *${wo.priority}*\nArea Kerja: ${wo.area}\nEquipment: ${wo.equipment}\nKategori: ${wo.category}\nPelapor: ${wo.reporter}\nKeluhan: ${wo.description}\nWaktu: ${wo.createdAt}\nStatus: Menunggu Review Officer Listrik`;
+        return [
+          `⚡ *NOTIFIKASI WORK ORDER BARU — e-electricsmart*`,
+          `No Notifikasi: *${wo.notifNo || "-"}*`,
+          `No WO: *${wo.id}*`,
+          `Prioritas: ${icon} *${wo.priority}*`,
+          `Area Kerja: ${wo.area}`,
+          `Equipment: ${wo.equipment}`,
+          `Kategori: ${wo.category}`,
+          `Pelapor: ${wo.reporter}`,
+          `Keluhan: ${wo.description}`,
+          `Dokumentasi Sebelum (Before): ${wo.beforePhoto ? "Terlampir" : "Belum ada foto"}`,
+          `Waktu: ${wo.createdAt}`,
+          `Status: Menunggu Review Officer Listrik`
+        ].join("\n");
       }
 
       function formatWaCompletionMessage(wo, teknisiName) {
         const icon = wo.priority === "Emergency" ? "🔴" : (wo.priority === "Urgent" ? "🟠" : "🟢");
-        const frm = getStaffById(wo.foremanId);
         const tek = getStaffById(wo.teknisiId);
         const execName = teknisiName || (tek ? tek.name : "-");
-        const doneTime = wo.completedAt || nowStr();
-        const photoNote = wo.afterPhoto ? "Tersedia (tersimpan di aplikasi)" : "Belum diunggah";
-        return `✅ *REPORT PEKERJAAN SELESAI — e-electricsmart*\nNo WO: *${wo.id}*\nPrioritas: ${icon} *${wo.priority}*\nArea Kerja: ${wo.area}\nEquipment: ${wo.equipment}\nPelapor / User: ${wo.reporter}\nTeknisi Pelaksana: ${execName}\nForeman: ${frm ? frm.name : "-"}\nTemuan & Perbaikan: ${wo.teknisiFindings || "-"}\nMaterial / Spare Part: ${wo.spareParts || "-"}\nFoto After: ${photoNote}\nWaktu Selesai: ${doneTime}\nStatus: Pekerjaan Selesai — Mohon User Melakukan Verifikasi & Rating`;
+        const doneTime = wo.completedAt || nowLabel();
+        return [
+          `✅ *NOTIFIKASI PEKERJAAN SELESAI — e-electricsmart*`,
+          `No Notifikasi: *${wo.notifNo || "-"}*`,
+          `No WO: *${wo.id}*`,
+          `Prioritas: ${icon} *${wo.priority}*`,
+          `Area Kerja: ${wo.area}`,
+          `Equipment: ${wo.equipment}`,
+          `Kategori: ${wo.category}`,
+          `Pelapor: ${wo.reporter}`,
+          `Keluhan: ${wo.description}`,
+          `Teknisi: ${execName}`,
+          `Tindakan Perbaikan: ${wo.teknisiFindings || "-"}`,
+          `Material / Spare Part: ${wo.spareParts || "-"}`,
+          `Dokumentasi Sebelum (Before): ${wo.beforePhoto ? "Terlampir" : "Belum ada foto"}`,
+          `Dokumentasi Sesudah (After): ${wo.afterPhoto ? "Terlampir" : "Belum ada foto"}`,
+          `Waktu Selesai: ${doneTime}`,
+          `Status: Pekerjaan Selesai — Menunggu Verifikasi & Rating User`
+        ].join("\n");
+      }
+
+      function dataUrlToFile(dataUrl, filename) {
+        try {
+          const parts = dataUrl.split(",");
+          const mimeMatch = parts[0].match(/:(.*?);/);
+          const mime = mimeMatch ? mimeMatch[1] : "image/jpeg";
+          const bstr = atob(parts[1]);
+          let n = bstr.length;
+          const u8arr = new Uint8Array(n);
+          while (n--) u8arr[n] = bstr.charCodeAt(n);
+          return new File([u8arr], filename, { type: mime });
+        } catch (err) {
+          return null;
+        }
+      }
+
+      function downloadDataUrl(dataUrl, filename) {
+        const a = document.createElement("a");
+        a.href = dataUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
       }
 
       function showWaAlertModal(wo, waMsg, opts = {}) {
         const modalTitle = opts.title || "Notifikasi Otomatis WA Group Terkirim";
         const headline = opts.headline || "Notifikasi WO Dicatat";
+        const includeAfter = Boolean(opts.includeAfter);
+        const beforePhoto = wo && wo.beforePhoto ? wo.beforePhoto : "";
+        const afterPhoto = includeAfter && wo && wo.afterPhoto ? wo.afterPhoto : "";
+        const hasAnyPhoto = Boolean(beforePhoto || afterPhoto);
         const encoded = encodeURIComponent(waMsg);
         const waUrl = `https://wa.me/?text=${encoded}`;
+
+        let photosHtml = "";
+        if (hasAnyPhoto) {
+          const cols = beforePhoto && afterPhoto ? "grid-cols-2" : "grid-cols-1";
+          photosHtml = `
+            <div class="grid ${cols} gap-2 mt-2.5">
+              ${beforePhoto ? `
+                <div class="rounded-lg overflow-hidden border border-cyan-500/35 bg-slate-950">
+                  <div class="text-[10px] font-bold px-2 py-1 bg-slate-900 text-cyan-300">FOTO SEBELUM (USER)</div>
+                  <img src="${beforePhoto}" alt="Foto Sebelum" class="w-full h-36 object-cover" />
+                </div>
+              ` : ""}
+              ${afterPhoto ? `
+                <div class="rounded-lg overflow-hidden border border-emerald-500/35 bg-slate-950">
+                  <div class="text-[10px] font-bold px-2 py-1 bg-emerald-950 text-emerald-300">FOTO SESUDAH (TEKNISI)</div>
+                  <img src="${afterPhoto}" alt="Foto Sesudah" class="w-full h-36 object-cover" />
+                </div>
+              ` : ""}
+            </div>
+          `;
+        }
+
         openModal(modalTitle, `
           <div class="space-y-4">
             <div class="flex items-center gap-2.5 bg-emerald-950/70 border border-emerald-500/40 rounded-xl p-3 text-emerald-200 text-xs sm:text-sm">
@@ -1221,7 +1308,7 @@
               </div>
               <div class="wa-bg p-4">
                 <div class="bg-slate-900 rounded-xl rounded-tl-none p-3.5 shadow-sm max-w-lg text-xs sm:text-sm text-slate-100 whitespace-pre-line border border-emerald-500/30">
-                  <div class="text-[11px] font-bold text-emerald-400 mb-1">Bot e-electricsmart</div>${escapeHtml(waMsg)}
+                  <div class="text-[11px] font-bold text-emerald-400 mb-1">Bot e-electricsmart</div>${escapeHtml(waMsg)}${photosHtml}
                   <div class="text-[10px] text-slate-400 text-right mt-1.5">${escapeHtml(shortTime())} ✓✓</div>
                 </div>
               </div>
@@ -1231,7 +1318,12 @@
               <button id="btnCopyWaMsg" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-cyan-500/35 text-xs font-semibold text-cyan-200 hover:bg-slate-800">
                 <i data-lucide="copy" class="w-4 h-4"></i> Salin Pesan
               </button>
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                ${hasAnyPhoto ? `
+                  <button id="btnShareWaPhotos" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 text-slate-950 text-xs font-extrabold shadow-sm">
+                    <i data-lucide="share-2" class="w-4 h-4"></i> Kirim WA + Foto ${beforePhoto && afterPhoto ? "Before & After" : (afterPhoto ? "After" : "Before")}
+                  </button>
+                ` : ""}
                 <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">
                   <i data-lucide="external-link" class="w-4 h-4"></i> Buka di WhatsApp
                 </a>
@@ -1247,6 +1339,42 @@
           copyText(waMsg);
           showToast("Pesan WA Group disalin ke clipboard.");
         });
+
+        const btnSharePhotos = document.getElementById("btnShareWaPhotos");
+        if (btnSharePhotos) {
+          btnSharePhotos.addEventListener("click", async () => {
+            const safeId = (wo && wo.id ? wo.id : "WO").replace(/[^A-Za-z0-9_-]/g, "_");
+            const files = [];
+            if (beforePhoto) {
+              const fBefore = dataUrlToFile(beforePhoto, `${safeId}_BEFORE.jpg`);
+              if (fBefore) files.push(fBefore);
+            }
+            if (afterPhoto) {
+              const fAfter = dataUrlToFile(afterPhoto, `${safeId}_AFTER.jpg`);
+              if (fAfter) files.push(fAfter);
+            }
+            if (navigator.share && files.length > 0 && (!navigator.canShare || navigator.canShare({ files }))) {
+              try {
+                await navigator.share({
+                  title: modalTitle,
+                  text: waMsg,
+                  files
+                });
+                showToast("Berhasil membuka menu berbagi WhatsApp dengan foto dokumentasi.");
+                return;
+              } catch (err) {
+                if (err && err.name === "AbortError") return;
+              }
+            }
+            // Fallback: copy text, save photos, and open WhatsApp
+            copyText(waMsg);
+            if (beforePhoto) downloadDataUrl(beforePhoto, `${safeId}_BEFORE.jpg`);
+            if (afterPhoto) downloadDataUrl(afterPhoto, `${safeId}_AFTER.jpg`);
+            showToast("Foto Before/After diunduh & teks disalin. Lampirkan foto di WhatsApp.");
+            window.open(waUrl, "_blank", "noopener,noreferrer");
+          });
+        }
+
         document.getElementById("btnGoToWoFromWa").addEventListener("click", () => {
           closeModal();
           switchTab("workorders");
@@ -1519,6 +1647,7 @@
                 <div>
                   <div class="flex items-center gap-2 flex-wrap">
                     <span class="font-mono font-bold text-xs sm:text-sm text-cyan-300">${escapeHtml(wo.id)}</span>
+                    ${wo.notifNo ? `<span class="font-mono text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-cyan-200 border border-cyan-500/30">Notif: ${escapeHtml(wo.notifNo)}</span>` : ""}
                     <span class="text-[11px] font-bold px-2 py-0.5 rounded-full border ${pr}">${escapeHtml(wo.priority)}</span>
                     <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${st.badge}">${st.label}</span>
                     ${wo.waSent ? `<span class="text-[10px] font-semibold text-emerald-300 bg-emerald-500/15 px-2 py-0.5 rounded-full border border-emerald-400/35">WA Awal ✓</span>` : ""}
@@ -1565,8 +1694,9 @@
               if (targetWo) {
                 const msg = formatWaCompletionMessage(targetWo);
                 showWaAlertModal(targetWo, msg, {
-                  title: "Report Pekerjaan Selesai — WA Group",
-                  headline: "Report Penyelesaian Siap Dikirim"
+                  title: "Notifikasi Pekerjaan Selesai — WA Group",
+                  headline: "Notifikasi Penyelesaian & Foto Before/After Siap Dikirim",
+                  includeAfter: true
                 });
               }
             }
@@ -1659,6 +1789,7 @@
               <tr class="text-slate-200 align-top">
                 <td class="py-2.5 pr-3">
                   <div class="font-mono font-bold text-cyan-300">${escapeHtml(wo.id)}</div>
+                  ${wo.notifNo ? `<div class="font-mono text-[11px] text-emerald-300">Notif: ${escapeHtml(wo.notifNo)}</div>` : ""}
                   <div class="text-[11px] text-slate-400">${escapeHtml(wo.createdAt)}</div>
                 </td>
                 <td class="py-2.5 px-2 font-bold text-white">${escapeHtml(wo.area)}</td>
@@ -1684,14 +1815,14 @@
       function exportMonthlyCsv() {
         const ym = (document.getElementById("reportMonth").value || currentMonthStr()).slice(0, 7);
         const list = getMonthlyFilteredWos();
-        const headers = ["No WO","Tanggal","Area Kerja","Equipment","Kategori","Prioritas","Pelapor","Officer","Foreman","Teknisi","Status","Keluhan","Temuan & Tindakan","Material","Rating Rata-rata"];
+        const headers = ["No Notifikasi","No WO","Tanggal","Area Kerja","Equipment","Kategori","Prioritas","Pelapor","Officer","Foreman","Teknisi","Status","Keluhan","Temuan & Tindakan","Material","Rating Rata-rata"];
         const esc = v => `"${String(v || "").replace(/"/g, '""')}"`;
         const rows = list.map(w => {
           const off = getStaffById(w.officerId);
           const frm = getStaffById(w.foremanId);
           const tek = getStaffById(w.teknisiId);
           const avg = w.ratings ? ((w.ratings.teknisi + w.ratings.foreman + w.ratings.officer) / 3).toFixed(2) : "0.00";
-          return [w.id, w.createdAt, w.area, w.equipment, w.category, w.priority, w.reporter, off ? off.name : "", frm ? frm.name : "", tek ? tek.name : "", w.status, w.description, w.teknisiFindings, w.spareParts, avg].map(esc).join(",");
+          return [w.notifNo || "", w.id, w.createdAt, w.area, w.equipment, w.category, w.priority, w.reporter, off ? off.name : "", frm ? frm.name : "", tek ? tek.name : "", w.status, w.description, w.teknisiFindings, w.spareParts, avg].map(esc).join(",");
         });
         const csvContent = "\uFEFF" + headers.map(esc).join(",") + "\n" + rows.join("\n");
         const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
@@ -1716,6 +1847,7 @@
         openModal(`Detail ${wo.id}`, `
           <div class="space-y-4 text-xs sm:text-sm text-slate-200">
             <div class="grid grid-cols-2 gap-3 bg-slate-950/75 p-3.5 rounded-xl border border-cyan-500/20">
+              <div><span class="text-slate-400 block text-[11px]">No. Notifikasi</span><strong class="text-emerald-300 font-mono">${escapeHtml(wo.notifNo || "-")}</strong></div>
               <div><span class="text-slate-400 block text-[11px]">Equipment</span><strong class="text-white">${escapeHtml(wo.equipment)}</strong></div>
               <div><span class="text-slate-400 block text-[11px]">Area Kerja &amp; Kategori</span><strong class="text-cyan-300">${escapeHtml(wo.area)}</strong> (${escapeHtml(wo.category)})</div>
               <div><span class="text-slate-400 block text-[11px]">Pelapor</span><strong class="text-white">${escapeHtml(wo.reporter)}</strong></div>
@@ -1985,13 +2117,13 @@
           wo.teknisiFindings = document.getElementById("txtTeknisiFindings").value.trim();
           wo.spareParts = document.getElementById("txtSpareParts").value.trim();
           wo.afterPhoto = afterDataUrl;
-          wo.completedAt = nowStr();
+          wo.completedAt = nowLabel();
           wo.waCompletionSent = sendWaComplete;
           wo.status = "WAITING_RATING";
           wo.timeline.push({
             time: shortTime(),
             actor: `Teknisi (${currentUser.name})`,
-            text: `Eksekusi selesai${afterDataUrl ? " & foto After diunggah" : ""}${sendWaComplete ? " & report dikirim ke WA Group" : ""}. Menunggu verifikasi & rating User.`
+            text: `Eksekusi selesai${afterDataUrl ? " & foto After diunggah" : ""}${sendWaComplete ? " & notifikasi selesai dikirim ke WA Group" : ""}. Menunggu verifikasi & rating User.`
           });
 
           let waCompleteMsg = "";
@@ -2001,11 +2133,16 @@
               id: `wa-done-${Date.now()}`,
               woId: wo.id,
               time: shortTime(),
-              status: "Mengirim Report Selesai ke WA Group...",
-              message: waCompleteMsg
+              status: "Mengirim Notifikasi Selesai ke WA Group...",
+              message: waCompleteMsg,
+              beforePhoto: wo.beforePhoto || "",
+              afterPhoto: wo.afterPhoto || ""
             };
             state.waLogs.unshift(logEntry);
-            dispatchLiveWaGroup(wo.id, waCompleteMsg).then(res => {
+            dispatchLiveWaGroup(wo.id, waCompleteMsg, {
+              beforePhoto: wo.beforePhoto || "",
+              afterPhoto: wo.afterPhoto || ""
+            }).then(res => {
               logEntry.status = res.statusText;
               saveState();
               renderWaAndDocs();
@@ -2018,8 +2155,9 @@
           renderAll();
           if (sendWaComplete) {
             showWaAlertModal(wo, waCompleteMsg, {
-              title: "Report Pekerjaan Selesai — WA Group",
-              headline: "Report Penyelesaian Pekerjaan Dicatat"
+              title: "Notifikasi Pekerjaan Selesai — WA Group",
+              headline: "Notifikasi Penyelesaian & Foto Before/After Dicatat",
+              includeAfter: true
             });
           } else {
             showToast(`Pekerjaan ${wo.id} selesai! Siap diverifikasi & diberi rating.`);
@@ -2312,15 +2450,25 @@
         if (state.waLogs.length === 0) {
           feed.innerHTML = `<div class="text-xs text-slate-400 text-center py-8">Belum ada log notifikasi WA Group. Pesan otomatis akan muncul di sini saat Work Order dibuat maupun saat pekerjaan diselesaikan teknisi.</div>`;
         } else {
-          feed.innerHTML = state.waLogs.map(log => `
+          feed.innerHTML = state.waLogs.map(log => {
+            const hasPics = Boolean(log.beforePhoto || log.afterPhoto);
+            const picCols = log.beforePhoto && log.afterPhoto ? "grid-cols-2" : "grid-cols-1";
+            const picsHtml = hasPics ? `
+              <div class="grid ${picCols} gap-2 mt-2">
+                ${log.beforePhoto ? `<div class="rounded-lg overflow-hidden border border-cyan-500/30"><div class="text-[9px] font-bold px-1.5 py-0.5 bg-slate-950 text-cyan-300">SEBELUM</div><img src="${log.beforePhoto}" alt="Before" class="w-full h-24 object-cover" /></div>` : ""}
+                ${log.afterPhoto ? `<div class="rounded-lg overflow-hidden border border-emerald-500/30"><div class="text-[9px] font-bold px-1.5 py-0.5 bg-emerald-950 text-emerald-300">SESUDAH</div><img src="${log.afterPhoto}" alt="After" class="w-full h-24 object-cover" /></div>` : ""}
+              </div>
+            ` : "";
+            return `
             <div class="bg-slate-900 rounded-xl rounded-tl-none p-3 shadow-sm border border-emerald-500/25 max-w-lg text-xs text-slate-100 whitespace-pre-line">
               <div class="flex items-center justify-between gap-2 mb-1">
                 <span class="font-bold text-emerald-400">Bot e-electricsmart</span>
                 <span class="text-[10px] font-semibold text-emerald-300 bg-emerald-500/15 px-1.5 py-0.5 rounded">${escapeHtml(log.status)}</span>
-              </div>${escapeHtml(log.message)}
+              </div>${escapeHtml(log.message)}${picsHtml}
               <div class="text-[10px] text-slate-400 text-right mt-1">${escapeHtml(log.time)} ✓✓</div>
             </div>
-          `).join("");
+          `;
+          }).join("");
         }
 
         const gallery = document.getElementById("docsGallery");
@@ -2467,6 +2615,7 @@
         const yr = new Date().getFullYear();
         const newWo = {
           id: `WO-ESM-${yr}-${seq}`,
+          notifNo: document.getElementById("inpNotifNo").value.trim(),
           createdAt: nowLabel(),
           reporter: document.getElementById("inpReporter").value.trim(),
           area: document.getElementById("inpArea").value,
@@ -2510,10 +2659,14 @@
             woId: newWo.id,
             time: shortTime(),
             status: "Mengirim ke WA Group...",
-            message: waMsg
+            message: waMsg,
+            beforePhoto: newWo.beforePhoto || "",
+            afterPhoto: ""
           };
           state.waLogs.unshift(logEntry);
-          dispatchLiveWaGroup(newWo.id, waMsg).then(res => {
+          dispatchLiveWaGroup(newWo.id, waMsg, {
+            beforePhoto: newWo.beforePhoto || ""
+          }).then(res => {
             logEntry.status = res.statusText;
             saveState();
             renderWaAndDocs();
@@ -2521,6 +2674,7 @@
         }
 
         saveState();
+        document.getElementById("inpNotifNo").value = "";
         document.getElementById("inpEquipment").value = "";
         document.getElementById("inpDesc").value = "";
         clearBeforePreview();
