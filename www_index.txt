@@ -7,6 +7,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -97,7 +98,11 @@
         <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
         <span id="roleBannerText" class="font-medium"></span>
       </div>
-      <button id="btnResetDemo" type="button" class="text-xs font-semibold text-emerald-700 hover:text-emerald-900 underline">Reset Data Demo</button>
+      <div class="flex items-center gap-2.5">
+        <span id="cloudStatusBadge" class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">Mode Demo Lokal</span>
+        <button id="btnSyncNow" type="button" class="hidden text-xs font-semibold text-emerald-700 hover:text-emerald-900 bg-white border border-emerald-300 px-2.5 py-0.5 rounded-md">Sinkronkan</button>
+        <button id="btnResetDemo" type="button" class="text-xs font-semibold text-emerald-700 hover:text-emerald-900 underline">Reset Data Demo</button>
+      </div>
     </div>
   </div>
 
@@ -372,7 +377,29 @@
                 <option value="WAHA / Baileys Self-Hosted">WAHA / Baileys Self-Hosted Server</option>
               </select>
             </div>
-            <div class="flex items-center justify-between pt-2">
+            <div>
+              <label for="cfgWaToken" class="block text-xs font-semibold text-slate-700 mb-1">API Token WA Gateway (Opsional untuk Live)</label>
+              <input id="cfgWaToken" type="password" placeholder="Masukkan token Fonnte / Wablas / Edge Function" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label for="cfgWaWebhookUrl" class="block text-xs font-semibold text-slate-700 mb-1">Endpoint Webhook WA (HTTPS)</label>
+              <input id="cfgWaWebhookUrl" type="url" value="https://api.fonnte.com/send" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div class="pt-2 border-t border-slate-200 space-y-2.5">
+              <div class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                <i data-lucide="database" class="w-4 h-4 text-emerald-600"></i>
+                Integrasi Database Cloud (Supabase Realtime)
+              </div>
+              <div>
+                <label for="cfgSbUrl" class="block text-[11px] font-semibold text-slate-700 mb-1">Supabase Project URL (HTTPS)</label>
+                <input id="cfgSbUrl" type="url" placeholder="https://xxxx.supabase.co" class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div>
+                <label for="cfgSbKey" class="block text-[11px] font-semibold text-slate-700 mb-1">Supabase Anon Public Key</label>
+                <input id="cfgSbKey" type="password" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
               <button id="btnSaveWaCfg" type="button" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-lg transition">Simpan Konfigurasi</button>
               <button id="btnTestWa" type="button" class="px-3 py-2 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold rounded-lg transition">Test Kirim WA</button>
             </div>
@@ -450,7 +477,13 @@
           waConfig: {
             groupName: "E-ELECTRICSMART | WO LISTRIK",
             groupId: "120363048291045678@g.us",
-            provider: "Fonnte API (Webhook)"
+            provider: "Fonnte API (Webhook)",
+            apiToken: "",
+            webhookUrl: "https://api.fonnte.com/send"
+          },
+          cloudConfig: {
+            supabaseUrl: "",
+            supabaseAnonKey: ""
           },
           staff: JSON.parse(JSON.stringify(INITIAL_STAFF)),
           workOrders: [
@@ -634,6 +667,189 @@
           }
         }
       } catch (e) {}
+
+      let sbClient = null;
+      let sbChannel = null;
+
+      function ensureConfigs() {
+        if (!state.waConfig) state.waConfig = { groupName: "E-ELECTRICSMART | WO LISTRIK", groupId: "", provider: "Fonnte API (Webhook)", apiToken: "", webhookUrl: "https://api.fonnte.com/send" };
+        if (!state.cloudConfig) state.cloudConfig = { supabaseUrl: "", supabaseAnonKey: "" };
+      }
+
+      function updateCloudBadge(connected, label) {
+        const badge = document.getElementById("cloudStatusBadge");
+        const syncBtn = document.getElementById("btnSyncNow");
+        if (!badge) return;
+        if (connected) {
+          badge.className = "inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300";
+          badge.textContent = label || "Cloud Live (Supabase)";
+          if (syncBtn) syncBtn.classList.remove("hidden");
+        } else {
+          badge.className = "inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200";
+          badge.textContent = label || "Mode Demo Lokal";
+          if (syncBtn) syncBtn.classList.add("hidden");
+        }
+      }
+
+      function initSupabaseClient() {
+        ensureConfigs();
+        const url = (state.cloudConfig.supabaseUrl || "").trim();
+        const key = (state.cloudConfig.supabaseAnonKey || "").trim();
+        if (sbChannel && sbClient) {
+          try { sbClient.removeChannel(sbChannel); } catch (e) {}
+          sbChannel = null;
+        }
+        sbClient = null;
+        if (!url || !key || !url.startsWith("https://") || typeof window.supabase === "undefined") {
+          updateCloudBadge(false, "Mode Demo Lokal");
+          return false;
+        }
+        try {
+          sbClient = window.supabase.createClient(url, key);
+          updateCloudBadge(true, "Cloud Live (Supabase)");
+          sbChannel = sbClient
+            .channel("e-electricsmart-live")
+            .on("postgres_changes", { event: "*", schema: "public", table: "work_orders" }, () => {
+              pullFromSupabase(true);
+            })
+            .subscribe();
+          pullFromSupabase(false);
+          return true;
+        } catch (err) {
+          updateCloudBadge(false, "Gagal Koneksi Cloud");
+          return false;
+        }
+      }
+
+      async function pullFromSupabase(silent) {
+        if (!sbClient) return;
+        try {
+          const { data: wos, error } = await sbClient
+            .from("work_orders")
+            .select("*")
+            .order("created_at", { ascending: false })
+            .limit(100);
+          if (error) throw error;
+          if (Array.isArray(wos) && wos.length > 0) {
+            state.workOrders = wos.map(r => ({
+              id: r.wo_number,
+              createdAt: r.created_label || (r.created_at ? r.created_at.slice(0, 16).replace("T", " ") : nowLabel()),
+              reporter: r.reporter || "-",
+              area: r.area || "-",
+              equipment: r.equipment || "-",
+              category: r.category || "Lainnya",
+              priority: r.priority || "Normal",
+              description: r.description || "",
+              status: r.status || "WAITING_OFFICER",
+              beforePhoto: r.before_photo || "",
+              afterPhoto: r.after_photo || "",
+              officerId: r.officer_id || "",
+              officerNote: r.officer_note || "",
+              foremanId: r.foreman_id || "",
+              foremanNote: r.foreman_note || "",
+              slaTarget: r.sla_target || "",
+              lototoChecked: Boolean(r.lototo_checked),
+              teknisiId: r.teknisi_id || "",
+              teknisiFindings: r.teknisi_findings || "",
+              spareParts: r.spare_parts || "",
+              waSent: Boolean(r.wa_sent),
+              ratings: r.ratings || null,
+              timeline: Array.isArray(r.timeline) ? r.timeline : []
+            }));
+          }
+          const { data: stf } = await sbClient.from("staff_members").select("*");
+          if (Array.isArray(stf) && stf.length > 0) {
+            state.staff = stf.map(s => ({
+              id: s.id,
+              name: s.name,
+              role: s.role,
+              area: s.area || "",
+              ratings: Array.isArray(s.ratings) ? s.ratings : [],
+              completedCount: Number(s.completed_count || 0),
+              avgResponseMin: Number(s.avg_response_min || 15)
+            }));
+          }
+          saveState();
+          renderAll();
+          if (!silent) showToast("Data berhasil disinkronkan dari Supabase Cloud.");
+        } catch (err) {
+          if (!silent) showToast("Sinkronisasi Cloud gagal: periksa URL/Key & tabel SQL.", "error");
+        }
+      }
+
+      async function pushWoToSupabase(wo) {
+        if (!sbClient || !wo) return;
+        try {
+          await sbClient.from("work_orders").upsert({
+            wo_number: wo.id,
+            created_label: wo.createdAt,
+            reporter: wo.reporter,
+            area: wo.area,
+            equipment: wo.equipment,
+            category: wo.category,
+            priority: wo.priority,
+            description: wo.description,
+            status: wo.status,
+            before_photo: wo.beforePhoto,
+            after_photo: wo.afterPhoto,
+            officer_id: wo.officerId,
+            officer_note: wo.officerNote,
+            foreman_id: wo.foremanId,
+            foreman_note: wo.foremanNote,
+            sla_target: wo.slaTarget,
+            lototo_checked: wo.lototoChecked,
+            teknisi_id: wo.teknisiId,
+            teknisi_findings: wo.teknisiFindings,
+            spare_parts: wo.spareParts,
+            wa_sent: wo.waSent,
+            ratings: wo.ratings,
+            timeline: wo.timeline
+          }, { onConflict: "wo_number" });
+        } catch (err) {
+          showToast("Gagal menyimpan WO ke Supabase Cloud (tersimpan lokal).", "error");
+        }
+      }
+
+      async function pushStaffToSupabase(staffMember) {
+        if (!sbClient || !staffMember) return;
+        try {
+          await sbClient.from("staff_members").upsert({
+            id: staffMember.id,
+            name: staffMember.name,
+            role: staffMember.role,
+            area: staffMember.area,
+            ratings: staffMember.ratings,
+            completed_count: staffMember.completedCount,
+            avg_response_min: staffMember.avgResponseMin
+          }, { onConflict: "id" });
+        } catch (err) {}
+      }
+
+      async function dispatchLiveWaGroup(woId, message) {
+        ensureConfigs();
+        const token = (state.waConfig.apiToken || "").trim();
+        const url = (state.waConfig.webhookUrl || "").trim();
+        const target = (state.waConfig.groupId || "").trim();
+        if (!token || !url || !url.startsWith("https://") || !target) {
+          return { live: false, statusText: "Simulasi Lokal • Siap Dihubungkan" };
+        }
+        try {
+          const resp = await fetch(url, {
+            method: "POST",
+            headers: {
+              "Authorization": token,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ target, message })
+          });
+          if (resp.ok) {
+            return { live: true, statusText: `HTTP ${resp.status} • Live Terkirim ke WA Group` };
+          }
+          return { live: false, statusText: `HTTP ${resp.status} • Cek Token/JID WA` };
+        } catch (err) {
+          return { live: false, statusText: "Fallback Lokal (CORS/Jaringan — gunakan Edge Function)" };
+        }
+      }
 
       function saveState() {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
@@ -1199,6 +1415,7 @@
             text: `Disetujui & diteruskan ke Foreman ${frm ? frm.name : ""}. Catatan: ${wo.officerNote}`
           });
           saveState();
+          pushWoToSupabase(wo);
           closeModal();
           renderAll();
           showToast(`${wo.id} diteruskan ke Foreman ${frm ? frm.name : ""}.`);
@@ -1263,6 +1480,7 @@
             text: `Ditugaskan ke Teknisi ${tek ? tek.name : ""} (SLA ${wo.slaTarget}). Instruksi: ${wo.foremanNote}`
           });
           saveState();
+          pushWoToSupabase(wo);
           closeModal();
           renderAll();
           showToast(`${wo.id} ditugaskan ke Teknisi ${tek ? tek.name : ""}.`);
@@ -1327,6 +1545,7 @@
             text: `Eksekusi selesai & dokumentasi foto After diunggah. Menunggu verifikasi & rating.`
           });
           saveState();
+          pushWoToSupabase(wo);
           closeModal();
           renderAll();
           showToast(`Pekerjaan ${wo.id} selesai! Siap diverifikasi & diberi rating.`);
@@ -1409,9 +1628,9 @@
           wo.ratings = { ...scores, comment };
           wo.status = "CLOSED";
 
-          if (tek) { tek.ratings.push(scores.teknisi); tek.completedCount += 1; }
-          if (frm) { frm.ratings.push(scores.foreman); frm.completedCount += 1; }
-          if (off) { off.ratings.push(scores.officer); off.completedCount += 1; }
+          if (tek) { tek.ratings.push(scores.teknisi); tek.completedCount += 1; pushStaffToSupabase(tek); }
+          if (frm) { frm.ratings.push(scores.foreman); frm.completedCount += 1; pushStaffToSupabase(frm); }
+          if (off) { off.ratings.push(scores.officer); off.completedCount += 1; pushStaffToSupabase(off); }
 
           wo.timeline.push({
             time: shortTime(),
@@ -1420,6 +1639,7 @@
           });
 
           saveState();
+          pushWoToSupabase(wo);
           closeModal();
           renderAll();
           showToast(`Rating disimpan! ${wo.id} resmi ditutup (Closed).`);
@@ -1470,9 +1690,14 @@
       }
 
       function renderWaAndDocs() {
-        document.getElementById("cfgWaGroupName").value = state.waConfig.groupName;
-        document.getElementById("cfgWaGroupId").value = state.waConfig.groupId;
-        document.getElementById("cfgWaProvider").value = state.waConfig.provider;
+        ensureConfigs();
+        document.getElementById("cfgWaGroupName").value = state.waConfig.groupName || "";
+        document.getElementById("cfgWaGroupId").value = state.waConfig.groupId || "";
+        document.getElementById("cfgWaProvider").value = state.waConfig.provider || "Fonnte API (Webhook)";
+        document.getElementById("cfgWaToken").value = state.waConfig.apiToken || "";
+        document.getElementById("cfgWaWebhookUrl").value = state.waConfig.webhookUrl || "https://api.fonnte.com/send";
+        document.getElementById("cfgSbUrl").value = state.cloudConfig.supabaseUrl || "";
+        document.getElementById("cfgSbKey").value = state.cloudConfig.supabaseAnonKey || "";
         document.getElementById("waHeaderGroupName").textContent = state.waConfig.groupName;
         document.getElementById("waGroupNameInline").textContent = state.waConfig.groupName;
 
@@ -1617,16 +1842,23 @@
         };
 
         state.workOrders.unshift(newWo);
+        pushWoToSupabase(newWo);
 
         let waMsg = "";
         if (newWo.waSent) {
           waMsg = formatWaMessage(newWo);
-          state.waLogs.unshift({
+          const logEntry = {
             id: `wa-${Date.now()}`,
             woId: newWo.id,
             time: shortTime(),
-            status: "200 OK • Terkirim",
+            status: "Mengirim ke WA Group...",
             message: waMsg
+          };
+          state.waLogs.unshift(logEntry);
+          dispatchLiveWaGroup(newWo.id, waMsg).then(res => {
+            logEntry.status = res.statusText;
+            saveState();
+            renderWaAndDocs();
           });
         }
 
@@ -1647,26 +1879,37 @@
       });
 
       document.getElementById("btnSaveWaCfg").addEventListener("click", () => {
+        ensureConfigs();
         state.waConfig.groupName = document.getElementById("cfgWaGroupName").value.trim() || "E-ELECTRICSMART | WO LISTRIK";
         state.waConfig.groupId = document.getElementById("cfgWaGroupId").value.trim();
         state.waConfig.provider = document.getElementById("cfgWaProvider").value;
+        state.waConfig.apiToken = document.getElementById("cfgWaToken").value.trim();
+        state.waConfig.webhookUrl = document.getElementById("cfgWaWebhookUrl").value.trim() || "https://api.fonnte.com/send";
+        state.cloudConfig.supabaseUrl = document.getElementById("cfgSbUrl").value.trim();
+        state.cloudConfig.supabaseAnonKey = document.getElementById("cfgSbKey").value.trim();
         saveState();
+        const connected = initSupabaseClient();
         renderWaAndDocs();
-        showToast("Konfigurasi WA Group disimpan.");
+        showToast(connected ? "Konfigurasi disimpan & terhubung ke Supabase Cloud!" : "Konfigurasi WA & Cloud disimpan.");
       });
 
-      document.getElementById("btnTestWa").addEventListener("click", () => {
+      document.getElementById("btnSyncNow").addEventListener("click", () => {
+        pullFromSupabase(false);
+      });
+
+      document.getElementById("btnTestWa").addEventListener("click", async () => {
         const msg = `✅ *TEST KONEKSI — e-electricsmart*\nIntegrasi otomatis ke grup *${state.waConfig.groupName}* aktif.\nProvider: ${state.waConfig.provider}\nWaktu: ${nowLabel()}`;
+        const res = await dispatchLiveWaGroup("TEST", msg);
         state.waLogs.unshift({
           id: `wa-test-${Date.now()}`,
           woId: "TEST",
           time: shortTime(),
-          status: "200 OK • Test Sukses",
+          status: res.statusText,
           message: msg
         });
         saveState();
         renderWaAndDocs();
-        showToast("Pesan test WA Group berhasil dikirim!");
+        showToast(res.live ? "Pesan live WA Group berhasil dikirim!" : "Pesan test dicatat (isi Token WA untuk pengiriman live).");
       });
 
       document.getElementById("btnResetDemo").addEventListener("click", () => {
@@ -1677,6 +1920,7 @@
       });
 
       // Init
+      initSupabaseClient();
       switchTab(state.activeTab || "dashboard");
     })();
   </script>
