@@ -36,6 +36,51 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Configure Android Camera & Media Permissions
+        run: |
+          python3 - << 'PY'
+          mpath = "android/app/src/main/AndroidManifest.xml"
+          m = open(mpath, "r", encoding="utf-8").read()
+          perms = """    <uses-permission android:name="android.permission.CAMERA" />
+              <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+              <uses-feature android:name="android.hardware.camera" android:required="false" />"""
+          if "android.permission.CAMERA" not in m:
+              m = m.replace("<application", perms + "\n    <application", 1)
+              open(mpath, "w", encoding="utf-8").write(m)
+          PY
+
+      - name: Enable WebView Runtime Camera Permission
+        run: |
+          python3 - << 'PY'
+          import glob
+          files = glob.glob("android/app/src/main/java/**/MainActivity.java", recursive=True)
+          if files:
+              p = files[0]
+              pkg = [l for l in open(p).read().splitlines() if l.startswith("package ")][0]
+              code = pkg + """
+
+          import android.Manifest;
+          import android.content.pm.PackageManager;
+          import android.os.Bundle;
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.content.ContextCompat;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              private static final int CAMERA_REQ = 1001;
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                      ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.CAMERA}, CAMERA_REQ);
+                  }
+              }
+          }
+          """
+              open(p, "w", encoding="utf-8").write(code)
+          PY
+
       - name: Build Debug APK
         working-directory: android
         run: |
