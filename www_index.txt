@@ -1190,15 +1190,27 @@
         return `⚡ *NOTIFIKASI WORK ORDER BARU — e-electricsmart*\nNo WO: *${wo.id}*\nPrioritas: ${icon} *${wo.priority}*\nArea Kerja: ${wo.area}\nEquipment: ${wo.equipment}\nKategori: ${wo.category}\nPelapor: ${wo.reporter}\nKeluhan: ${wo.description}\nWaktu: ${wo.createdAt}\nStatus: Menunggu Review Officer Listrik`;
       }
 
-      function showWaAlertModal(wo, waMsg) {
+      function formatWaCompletionMessage(wo, teknisiName) {
+        const icon = wo.priority === "Emergency" ? "🔴" : (wo.priority === "Urgent" ? "🟠" : "🟢");
+        const frm = getStaffById(wo.foremanId);
+        const tek = getStaffById(wo.teknisiId);
+        const execName = teknisiName || (tek ? tek.name : "-");
+        const doneTime = wo.completedAt || nowStr();
+        const photoNote = wo.afterPhoto ? "Tersedia (tersimpan di aplikasi)" : "Belum diunggah";
+        return `✅ *REPORT PEKERJAAN SELESAI — e-electricsmart*\nNo WO: *${wo.id}*\nPrioritas: ${icon} *${wo.priority}*\nArea Kerja: ${wo.area}\nEquipment: ${wo.equipment}\nPelapor / User: ${wo.reporter}\nTeknisi Pelaksana: ${execName}\nForeman: ${frm ? frm.name : "-"}\nTemuan & Perbaikan: ${wo.teknisiFindings || "-"}\nMaterial / Spare Part: ${wo.spareParts || "-"}\nFoto After: ${photoNote}\nWaktu Selesai: ${doneTime}\nStatus: Pekerjaan Selesai — Mohon User Melakukan Verifikasi & Rating`;
+      }
+
+      function showWaAlertModal(wo, waMsg, opts = {}) {
+        const modalTitle = opts.title || "Notifikasi Otomatis WA Group Terkirim";
+        const headline = opts.headline || "Notifikasi WO Dicatat";
         const encoded = encodeURIComponent(waMsg);
         const waUrl = `https://wa.me/?text=${encoded}`;
-        openModal("Notifikasi Otomatis WA Group Terkirim", `
+        openModal(modalTitle, `
           <div class="space-y-4">
             <div class="flex items-center gap-2.5 bg-emerald-950/70 border border-emerald-500/40 rounded-xl p-3 text-emerald-200 text-xs sm:text-sm">
               <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400 flex-shrink-0"></i>
               <div>
-                <strong>Notifikasi WO Dicatat</strong> untuk grup <strong class="text-white">${escapeHtml(state.waConfig.groupName)}</strong> (${escapeHtml(state.waConfig.provider)}).
+                <strong>${escapeHtml(headline)}</strong> untuk grup <strong class="text-white">${escapeHtml(state.waConfig.groupName)}</strong> (${escapeHtml(state.waConfig.provider)}).
               </div>
             </div>
 
@@ -1509,7 +1521,8 @@
                     <span class="font-mono font-bold text-xs sm:text-sm text-cyan-300">${escapeHtml(wo.id)}</span>
                     <span class="text-[11px] font-bold px-2 py-0.5 rounded-full border ${pr}">${escapeHtml(wo.priority)}</span>
                     <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${st.badge}">${st.label}</span>
-                    ${wo.waSent ? `<span class="text-[10px] font-semibold text-emerald-300 bg-emerald-500/15 px-2 py-0.5 rounded-full border border-emerald-400/35">WA Group ✓</span>` : ""}
+                    ${wo.waSent ? `<span class="text-[10px] font-semibold text-emerald-300 bg-emerald-500/15 px-2 py-0.5 rounded-full border border-emerald-400/35">WA Awal ✓</span>` : ""}
+                    ${wo.waCompletionSent ? `<span class="text-[10px] font-semibold text-cyan-200 bg-cyan-500/15 px-2 py-0.5 rounded-full border border-cyan-400/35">WA Selesai ✓</span>` : ""}
                   </div>
                   <h3 class="text-sm sm:text-base font-bold text-white mt-1.5">${escapeHtml(wo.equipment)}</h3>
                   <p class="text-xs text-slate-400"><strong class="text-cyan-300">${escapeHtml(wo.area)}</strong> • ${escapeHtml(wo.category)} • Pelapor: ${escapeHtml(wo.reporter)} • ${escapeHtml(wo.createdAt)}</p>
@@ -1527,7 +1540,10 @@
                   <span><strong class="text-cyan-300">Foreman:</strong> ${frm ? escapeHtml(frm.name) : "—"}</span>
                   <span><strong class="text-cyan-300">Teknisi:</strong> ${tek ? escapeHtml(tek.name) : "—"}</span>
                 </div>
-                <div class="flex items-center gap-2">${actionBtn}</div>
+                <div class="flex flex-wrap items-center gap-2">
+                  ${(wo.status === "WAITING_RATING" || wo.status === "CLOSED") ? `<button type="button" data-action="wa-complete" data-wo="${wo.id}" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-400/35 text-xs font-bold transition"><i data-lucide="send" class="w-3.5 h-3.5"></i> Report WA</button>` : ""}
+                  ${actionBtn}
+                </div>
               </div>
             </div>
           `;
@@ -1544,6 +1560,16 @@
             else if (act === "foreman") openForemanModal(woId);
             else if (act === "teknisi") openTeknisiModal(woId);
             else if (act === "rate") openRatingModal(woId);
+            else if (act === "wa-complete") {
+              const targetWo = state.workOrders.find(w => w.id === woId);
+              if (targetWo) {
+                const msg = formatWaCompletionMessage(targetWo);
+                showWaAlertModal(targetWo, msg, {
+                  title: "Report Pekerjaan Selesai — WA Group",
+                  headline: "Report Penyelesaian Siap Dikirim"
+                });
+              }
+            }
           });
         });
       }
@@ -1918,9 +1944,16 @@
               </div>
               <p id="afterEmptyHint" class="text-[11px] text-slate-400">Ambil foto hasil pekerjaan menggunakan kamera langsung atau galeri HP.</p>
             </div>
+            <div class="flex items-start gap-2.5 bg-emerald-950/45 border border-emerald-500/35 rounded-xl p-3">
+              <input id="inpAutoWaComplete" type="checkbox" checked class="mt-0.5 w-4 h-4 accent-emerald-400 rounded cursor-pointer" />
+              <div class="text-xs">
+                <label for="inpAutoWaComplete" class="font-bold text-emerald-300 cursor-pointer">Kirim Otomatis Report Pekerjaan Selesai ke WA Group</label>
+                <p class="text-slate-300/80 mt-0.5">Mengirim ringkasan hasil perbaikan, spare part, dan status selesai ke grup WhatsApp agar User / Pelapor langsung mengetahui.</p>
+              </div>
+            </div>
             <div class="flex justify-end gap-2">
               <button type="button" id="btnCancelModal" class="px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800 rounded-xl">Batal</button>
-              <button type="submit" class="px-4 py-2 text-xs font-extrabold bg-indigo-400 hover:bg-indigo-300 text-slate-950 rounded-xl">Selesaikan Pekerjaan &amp; Kirim Verifikasi</button>
+              <button type="submit" class="px-4 py-2 text-xs font-extrabold bg-emerald-400 hover:bg-emerald-300 text-slate-950 rounded-xl">Selesaikan &amp; Kirim Report WA</button>
             </div>
           </form>
         `);
@@ -1947,21 +1980,50 @@
         document.getElementById("btnCancelModal").addEventListener("click", closeModal);
         document.getElementById("formTeknisiAction").addEventListener("submit", e => {
           e.preventDefault();
+          const sendWaComplete = document.getElementById("inpAutoWaComplete").checked;
           wo.teknisiId = currentUser.id;
           wo.teknisiFindings = document.getElementById("txtTeknisiFindings").value.trim();
           wo.spareParts = document.getElementById("txtSpareParts").value.trim();
           wo.afterPhoto = afterDataUrl;
+          wo.completedAt = nowStr();
+          wo.waCompletionSent = sendWaComplete;
           wo.status = "WAITING_RATING";
           wo.timeline.push({
             time: shortTime(),
             actor: `Teknisi (${currentUser.name})`,
-            text: `Eksekusi selesai${afterDataUrl ? " & foto After diunggah" : ""}. Menunggu verifikasi & rating.`
+            text: `Eksekusi selesai${afterDataUrl ? " & foto After diunggah" : ""}${sendWaComplete ? " & report dikirim ke WA Group" : ""}. Menunggu verifikasi & rating User.`
           });
+
+          let waCompleteMsg = "";
+          if (sendWaComplete) {
+            waCompleteMsg = formatWaCompletionMessage(wo, currentUser.name);
+            const logEntry = {
+              id: `wa-done-${Date.now()}`,
+              woId: wo.id,
+              time: shortTime(),
+              status: "Mengirim Report Selesai ke WA Group...",
+              message: waCompleteMsg
+            };
+            state.waLogs.unshift(logEntry);
+            dispatchLiveWaGroup(wo.id, waCompleteMsg).then(res => {
+              logEntry.status = res.statusText;
+              saveState();
+              renderWaAndDocs();
+            });
+          }
+
           saveState();
           pushWoToSupabase(wo);
           closeModal();
           renderAll();
-          showToast(`Pekerjaan ${wo.id} selesai! Siap diverifikasi & diberi rating.`);
+          if (sendWaComplete) {
+            showWaAlertModal(wo, waCompleteMsg, {
+              title: "Report Pekerjaan Selesai — WA Group",
+              headline: "Report Penyelesaian Pekerjaan Dicatat"
+            });
+          } else {
+            showToast(`Pekerjaan ${wo.id} selesai! Siap diverifikasi & diberi rating.`);
+          }
         });
       }
 
@@ -2248,7 +2310,7 @@
 
         const feed = document.getElementById("waLogFeed");
         if (state.waLogs.length === 0) {
-          feed.innerHTML = `<div class="text-xs text-slate-400 text-center py-8">Belum ada log notifikasi WA Group. Pesan otomatis akan muncul di sini saat Work Order dibuat.</div>`;
+          feed.innerHTML = `<div class="text-xs text-slate-400 text-center py-8">Belum ada log notifikasi WA Group. Pesan otomatis akan muncul di sini saat Work Order dibuat maupun saat pekerjaan diselesaikan teknisi.</div>`;
         } else {
           feed.innerHTML = state.waLogs.map(log => `
             <div class="bg-slate-900 rounded-xl rounded-tl-none p-3 shadow-sm border border-emerald-500/25 max-w-lg text-xs text-slate-100 whitespace-pre-line">
