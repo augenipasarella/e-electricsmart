@@ -716,9 +716,9 @@
             <div>
               <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-[11px] font-bold text-cyan-300 mb-2">
                 <i data-lucide="calendar-check-2" class="w-3.5 h-3.5"></i>
-                <span>PREVENTIVE MAINTENANCE SCHEDULE — 1 JAN 2027 s/d 31 DES 2027</span>
+                <span>PREVENTIVE MAINTENANCE SCHEDULE — SENIN s/d JUMAT (JAN – DES 2027)</span>
               </div>
-              <h2 class="text-lg sm:text-xl font-extrabold text-white tracking-tight">Jadwal Eksekusi Preventive Maintenance (365 Hari)</h2>
+              <h2 class="text-lg sm:text-xl font-extrabold text-white tracking-tight">Jadwal Eksekusi Preventive Maintenance (Senin – Jumat 2027)</h2>
               <p class="text-xs text-slate-400 mt-1">
                 PM Panel (2 minggu · 13 area) • PM Grounding (4 minggu · 13 area) • PM Trafo (4 minggu · 4 area) • PM Kabel Tray (6 minggu · 13 area) • PM Capacitor Bank (4 minggu · 4 area)
               </p>
@@ -776,7 +776,7 @@
           <div class="cyber-card rounded-2xl p-4">
             <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Total Jadwal 2027</div>
             <div id="pmKpiTotal" class="text-2xl font-extrabold text-cyan-300 mt-1">0</div>
-            <div class="text-[11px] text-slate-400 mt-0.5">365/365 hari terisi rutin</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">261 hari kerja (Senin–Jumat)</div>
           </div>
           <div class="cyber-card rounded-2xl p-4">
             <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">PM Tanggal Aktif</div>
@@ -970,7 +970,8 @@
       </div>
 
       <!-- Hidden file input untuk Kamera HP / Galeri per slot -->
-      <input id="pmSlotNativeCamInput" type="file" accept="image/*" capture="environment" class="hidden" />
+      <input id="pmSlotGalleryInput" type="file" accept="image/*" class="hidden" />
+      <input id="pmSlotDirectCamInput" type="file" accept="image/*" capture="environment" class="hidden" />
 
       <!-- Grid 30 Kolom Dokumentasi Sebelum & Sesudah -->
       <div id="pmDocSlotsGrid" class="p-3 sm:p-4 overflow-y-auto grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 flex-1 bg-slate-950/60"></div>
@@ -1169,8 +1170,10 @@
         }
       }
 
-      function openDirectCamera(label, onCaptured) {
+      let activeCameraSkipStamp = false;
+      function openDirectCamera(label, onCaptured, opts = {}) {
         activeCameraCallback = onCaptured;
+        activeCameraSkipStamp = Boolean(opts && opts.skipDefaultStamp);
         document.getElementById("cameraModalLabel").textContent = label || "Kamera Dokumentasi";
         document.getElementById("cameraOverlay").classList.remove("hidden");
         if (window.lucide) lucide.createIcons();
@@ -1202,13 +1205,15 @@
         const ctx = canvas.getContext("2d");
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-        // Stamp date/time watermark on captured documentary photo
-        const stamp = `e-electricsmart | ${nowLabel()}`;
-        ctx.fillStyle = "rgba(5, 11, 20, 0.72)";
-        ctx.fillRect(10, canvas.height - 34, Math.min(canvas.width - 20, 320), 24);
-        ctx.fillStyle = "#34d399";
-        ctx.font = "bold 13px Inter, sans-serif";
-        ctx.fillText(stamp, 18, canvas.height - 17);
+        // Stamp date/time watermark on captured documentary photo (skip when PM custom Before/After watermark handles it)
+        if (!activeCameraSkipStamp) {
+          const stamp = `e-electricsmart | ${nowLabel()}`;
+          ctx.fillStyle = "rgba(5, 11, 20, 0.72)";
+          ctx.fillRect(10, canvas.height - 34, Math.min(canvas.width - 20, 320), 24);
+          ctx.fillStyle = "#34d399";
+          ctx.font = "bold 13px Inter, sans-serif";
+          ctx.fillText(stamp, 18, canvas.height - 17);
+        }
 
         const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
         const cb = activeCameraCallback;
@@ -3584,38 +3589,67 @@
       const PM_ALL_AREAS = ["PP1","PP2","PHD","Alstom","WTP1","WTP2","WTP3","SWRO1","SWRO2","WWTP1","WWTP2","WWTP3","Pelletizing"];
       const PM_TRAFO_CAP_AREAS = ["PP1","PP2","WTP2","Pelletizing"];
       const PM_RULES = [
-        { key: "PANEL", name: "PM Panel", intervalDays: 14, intervalLabel: "Per 2 Minggu", areas: PM_ALL_AREAS, color: "bg-cyan-500/20 text-cyan-300 border-cyan-400/40", offsetFn: (i) => i },
-        { key: "GROUNDING", name: "PM Grounding", intervalDays: 28, intervalLabel: "Per 4 Minggu", areas: PM_ALL_AREAS, color: "bg-emerald-500/20 text-emerald-300 border-emerald-400/40", offsetFn: (i) => (i * 2 + 1) % 28 },
-        { key: "TRAFO", name: "PM Trafo", intervalDays: 28, intervalLabel: "Per 4 Minggu", areas: PM_TRAFO_CAP_AREAS, color: "bg-amber-500/20 text-amber-200 border-amber-400/40", offsetFn: (i) => i * 7 },
-        { key: "KABEL_TRAY", name: "PM Kabel Tray", intervalDays: 42, intervalLabel: "Per 6 Minggu", areas: PM_ALL_AREAS, color: "bg-violet-500/20 text-violet-200 border-violet-400/40", offsetFn: (i) => (i * 3 + 2) % 42 },
-        { key: "CAP_BANK", name: "PM Capacitor Bank", intervalDays: 28, intervalLabel: "Per 4 Minggu", areas: PM_TRAFO_CAP_AREAS, color: "bg-rose-500/20 text-rose-200 border-rose-400/40", offsetFn: (i) => i * 7 + 6 }
+        { key: "PANEL", name: "PM Panel", intervalWorkdays: 10, intervalLabel: "Per 2 Minggu", areas: PM_ALL_AREAS, color: "bg-cyan-500/20 text-cyan-300 border-cyan-400/40" },
+        { key: "GROUNDING", name: "PM Grounding", intervalWorkdays: 20, intervalLabel: "Per 4 Minggu", areas: PM_ALL_AREAS, color: "bg-emerald-500/20 text-emerald-300 border-emerald-400/40" },
+        { key: "TRAFO", name: "PM Trafo", intervalWorkdays: 20, intervalLabel: "Per 4 Minggu", areas: PM_TRAFO_CAP_AREAS, color: "bg-amber-500/20 text-amber-200 border-amber-400/40" },
+        { key: "KABEL_TRAY", name: "PM Kabel Tray", intervalWorkdays: 30, intervalLabel: "Per 6 Minggu", areas: PM_ALL_AREAS, color: "bg-violet-500/20 text-violet-200 border-violet-400/40" },
+        { key: "CAP_BANK", name: "PM Capacitor Bank", intervalWorkdays: 20, intervalLabel: "Per 4 Minggu", areas: PM_TRAFO_CAP_AREAS, color: "bg-rose-500/20 text-rose-200 border-rose-400/40" }
       ];
 
       function generatePmSchedule2027() {
-        const list = [];
+        // Kumpulkan seluruh hari kerja Senin-Jumat (Mon=1 .. Fri=5) dari 1 Jan 2027 s/d 31 Des 2027
+        const workdays = [];
         const start = new Date(Date.UTC(2027, 0, 1));
-        for (let dayIdx = 0; dayIdx < 365; dayIdx++) {
-          const dt = new Date(start.getTime() + dayIdx * 86400000);
-          const iso = dt.toISOString().slice(0, 10);
-          for (const rule of PM_RULES) {
-            for (let i = 0; i < rule.areas.length; i++) {
-              if (dayIdx % rule.intervalDays === rule.offsetFn(i)) {
-                const area = rule.areas[i];
-                list.push({
-                  id: `PM-${iso}-${rule.key}-${area}`,
-                  date: iso,
-                  dayIdx,
-                  category: rule.name,
-                  categoryKey: rule.key,
-                  intervalDays: rule.intervalDays,
-                  intervalLabel: rule.intervalLabel,
-                  color: rule.color,
-                  area
-                });
+        for (let d = 0; d < 365; d++) {
+          const dt = new Date(start.getTime() + d * 86400000);
+          const dow = dt.getUTCDay();
+          if (dow >= 1 && dow <= 5) {
+            workdays.push(dt.toISOString().slice(0, 10));
+          }
+        }
+        // Distribusi seimbang (minimum-load per hari kerja) agar beban harian serendah dan serata mungkin
+        const dailyLoad = new Array(workdays.length).fill(0);
+        const list = [];
+
+        for (const rule of PM_RULES) {
+          const step = rule.intervalWorkdays;
+          for (let i = 0; i < rule.areas.length; i++) {
+            const area = rule.areas[i];
+            // Pilih offset 0..step-1 dengan total beban harian paling kecil & puncak harian terendah
+            let bestOffset = i % step;
+            let bestScore = Infinity;
+            for (let off = 0; off < step; off++) {
+              let maxLoad = 0;
+              let sumSq = 0;
+              for (let wIdx = off; wIdx < workdays.length; wIdx += step) {
+                const nl = dailyLoad[wIdx] + 1;
+                if (nl > maxLoad) maxLoad = nl;
+                sumSq += nl * nl;
               }
+              const score = maxLoad * 100000 + sumSq;
+              if (score < bestScore) {
+                bestScore = score;
+                bestOffset = off;
+              }
+            }
+            for (let wIdx = bestOffset; wIdx < workdays.length; wIdx += step) {
+              dailyLoad[wIdx]++;
+              const iso = workdays[wIdx];
+              list.push({
+                id: `PM-${iso}-${rule.key}-${area}`,
+                date: iso,
+                workdayIdx: wIdx,
+                category: rule.name,
+                categoryKey: rule.key,
+                intervalDays: step,
+                intervalLabel: rule.intervalLabel,
+                color: rule.color,
+                area
+              });
             }
           }
         }
+        list.sort((a, b) => a.date.localeCompare(b.date) || a.category.localeCompare(b.category) || a.area.localeCompare(b.area));
         return list;
       }
 
@@ -3700,17 +3734,45 @@
         return { any, before, after, complete };
       }
 
-      function compressPmPhoto(dataUrl, cb) {
+      function compressPmPhoto(dataUrl, wmInfo, cb) {
+        if (typeof wmInfo === "function") {
+          cb = wmInfo;
+          wmInfo = null;
+        }
         const img = new Image();
         img.onload = () => {
-          const maxW = 560;
+          const maxW = 640;
           const scale = Math.min(1, maxW / img.width);
           const c = document.createElement("canvas");
-          c.width = Math.round(img.width * scale);
-          c.height = Math.round(img.height * scale);
+          c.width = Math.max(240, Math.round(img.width * scale));
+          c.height = Math.max(180, Math.round(img.height * scale));
           const ctx = c.getContext("2d");
           ctx.drawImage(img, 0, 0, c.width, c.height);
-          cb(c.toDataURL("image/jpeg", 0.6));
+
+          // Watermark SEBELUM / SESUDAH di sisi bawah gambar
+          const side = wmInfo && wmInfo.side === "after" ? "after" : "before";
+          const sideText = side === "after" ? "SESUDAH (AFTER)" : "SEBELUM (BEFORE)";
+          const colLabel = wmInfo && wmInfo.col ? `Kolom #${String(wmInfo.col).padStart(2, "0")}` : "";
+          const ctxLabel = wmInfo && wmInfo.title ? wmInfo.title : "e-electricsmart PM";
+          const barH = Math.max(38, Math.round(c.height * 0.13));
+          const y0 = c.height - barH;
+
+          ctx.fillStyle = "rgba(5, 11, 20, 0.84)";
+          ctx.fillRect(0, y0, c.width, barH);
+          ctx.fillStyle = side === "after" ? "#10b981" : "#f59e0b";
+          ctx.fillRect(0, y0, c.width, 3);
+
+          const fontSizeMain = Math.max(12, Math.round(barH * 0.36));
+          const fontSizeSub = Math.max(10, Math.round(barH * 0.27));
+          ctx.fillStyle = side === "after" ? "#34d399" : "#fbbf24";
+          ctx.font = `800 ${fontSizeMain}px Inter, Arial, sans-serif`;
+          ctx.fillText(`${sideText}${colLabel ? "  |  " + colLabel : ""}`, 10, y0 + fontSizeMain + 5);
+
+          ctx.fillStyle = "#e2e8f0";
+          ctx.font = `600 ${fontSizeSub}px Inter, Arial, sans-serif`;
+          ctx.fillText(`${ctxLabel}  •  ${nowLabel()}`, 10, c.height - 6);
+
+          cb(c.toDataURL("image/jpeg", 0.68));
         };
         img.onerror = () => cb(dataUrl);
         img.src = dataUrl;
@@ -3834,7 +3896,11 @@
 
         const container = document.getElementById("pmScheduleList");
         if (filtered.length === 0) {
-          container.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">Tidak ada jadwal PM yang cocok dengan filter saat ini.</div>`;
+          const selDt = new Date((selDate || "2027-01-01") + "T00:00:00Z");
+          const isWeekend = pmViewMode === "daily" && (selDt.getUTCDay() === 0 || selDt.getUTCDay() === 6);
+          container.innerHTML = isWeekend
+            ? `<div class="p-8 text-center text-xs text-amber-300 font-semibold">Hari Libur PM (${formatIndoDate(selDate)}) — Jadwal PM hanya dilaksanakan pada hari Senin s/d Jumat.</div>`
+            : `<div class="p-8 text-center text-xs text-slate-400">Tidak ada jadwal PM yang cocok dengan filter saat ini.</div>`;
           return;
         }
 
@@ -3996,43 +4062,56 @@
             renderPmDocSlots();
           });
         });
+        const curPmItem = PM_SCHEDULE_2027.find(t => t.id === activePmDocId);
+        const pmTitleTag = curPmItem ? `${curPmItem.category} - ${curPmItem.area}` : "e-electricsmart PM";
+
         grid.querySelectorAll("[data-live-cam]").forEach(btn => {
           btn.addEventListener("click", () => {
             const [idxStr, side] = btn.getAttribute("data-live-cam").split(":");
             const idx = Number(idxStr);
             const sideLabel = side === "before" ? "SEBELUM" : "SESUDAH";
-            openDirectCamera(`PM Kolom #${String(idx + 1).padStart(2, "0")} — ${sideLabel}`, (dataUrl) => {
-              compressPmPhoto(dataUrl, (smallUrl) => {
-                if (side === "before") exec.slots[idx].beforePhoto = smallUrl;
-                else exec.slots[idx].afterPhoto = smallUrl;
-                if (exec.status === "TERJADWAL") {
-                  exec.status = "PROSES";
-                  document.getElementById("pmDocStatus").value = "PROSES";
-                }
-                renderPmDocSlots();
-              });
-            });
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+              openDirectCamera(`PM Kolom #${String(idx + 1).padStart(2, "0")} — ${sideLabel}`, (dataUrl) => {
+                compressPmPhoto(dataUrl, { side, col: idx + 1, title: pmTitleTag }, (smallUrl) => {
+                  if (side === "before") exec.slots[idx].beforePhoto = smallUrl;
+                  else exec.slots[idx].afterPhoto = smallUrl;
+                  if (exec.status === "TERJADWAL") {
+                    exec.status = "PROSES";
+                    document.getElementById("pmDocStatus").value = "PROSES";
+                  }
+                  renderPmDocSlots();
+                });
+              }, { skipDefaultStamp: true });
+            } else {
+              // Fallback kamera native HP (capture="environment") jika WebRTC tidak tersedia
+              pendingNativeSlot = { idx, side };
+              const camInp = document.getElementById("pmSlotDirectCamInput");
+              camInp.value = "";
+              camInp.click();
+            }
           });
         });
         grid.querySelectorAll("[data-file-cam]").forEach(btn => {
           btn.addEventListener("click", () => {
             const [idxStr, side] = btn.getAttribute("data-file-cam").split(":");
             pendingNativeSlot = { idx: Number(idxStr), side };
-            const inp = document.getElementById("pmSlotNativeCamInput");
-            inp.value = "";
-            inp.click();
+            const galInp = document.getElementById("pmSlotGalleryInput");
+            galInp.value = "";
+            galInp.click();
           });
         });
       }
 
-      document.getElementById("pmSlotNativeCamInput").addEventListener("change", (e) => {
+      function handlePmSlotFileInput(e) {
         const file = e.target.files && e.target.files[0];
         if (!file || !pendingNativeSlot || !activePmDocId) return;
         const exec = getOrInitPmExec(activePmDocId);
+        const curPmItem = PM_SCHEDULE_2027.find(t => t.id === activePmDocId);
+        const pmTitleTag = curPmItem ? `${curPmItem.category} - ${curPmItem.area}` : "e-electricsmart PM";
         const { idx, side } = pendingNativeSlot;
         const reader = new FileReader();
         reader.onload = (ev) => {
-          compressPmPhoto(ev.target.result, (smallUrl) => {
+          compressPmPhoto(ev.target.result, { side, col: idx + 1, title: pmTitleTag }, (smallUrl) => {
             if (side === "before") exec.slots[idx].beforePhoto = smallUrl;
             else exec.slots[idx].afterPhoto = smallUrl;
             if (exec.status === "TERJADWAL") {
@@ -4040,11 +4119,14 @@
               document.getElementById("pmDocStatus").value = "PROSES";
             }
             renderPmDocSlots();
-            showToast(`Foto ${side === "before" ? "Sebelum" : "Sesudah"} Kolom #${idx + 1} tersimpan.`);
+            showToast(`Foto ${side === "before" ? "Sebelum" : "Sesudah"} Kolom #${idx + 1} tersimpan dengan watermark.`);
           });
         };
         reader.readAsDataURL(file);
-      });
+      }
+
+      document.getElementById("pmSlotGalleryInput").addEventListener("change", handlePmSlotFileInput);
+      document.getElementById("pmSlotDirectCamInput").addEventListener("change", handlePmSlotFileInput);
 
       document.getElementById("pmDocSlotFilter").addEventListener("change", renderPmDocSlots);
       document.getElementById("btnClosePmDoc").addEventListener("click", closePmDocModal);
