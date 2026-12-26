@@ -474,7 +474,8 @@
                   </label>
                 </div>
               </div>
-              <input id="inpBeforeNativeCam" type="file" accept="image/*" capture="environment" class="hidden" />
+              <input id="inpBeforeNativeCam" type="file" accept="image/*" class="hidden" />
+              <input id="inpBeforeDirectCam" type="file" accept="image/*" capture="environment" class="hidden" />
               <div id="beforePreviewWrap" class="hidden relative">
                 <img id="beforePreviewImg" src="" alt="Pratinjau Foto Sebelum" class="max-h-52 rounded-lg border border-cyan-500/30 object-cover" />
                 <button id="btnClearBeforePhoto" type="button" class="mt-2 text-xs font-semibold text-rose-300 hover:text-rose-200 underline">Hapus Foto</button>
@@ -2997,7 +2998,8 @@
                   </label>
                 </div>
               </div>
-              <input id="inpAfterPhoto" type="file" accept="image/*" capture="environment" class="hidden" />
+              <input id="inpAfterPhoto" type="file" accept="image/*" class="hidden" />
+              <input id="inpAfterDirectCam" type="file" accept="image/*" capture="environment" class="hidden" />
               <div id="afterPreviewWrap" class="hidden">
                 <img id="afterPreviewImg" src="" alt="Pratinjau Foto Sesudah" class="max-h-44 rounded-lg border border-emerald-500/30 object-cover mt-1" />
               </div>
@@ -3024,17 +3026,22 @@
           document.getElementById("afterEmptyHint").classList.add("hidden");
         }
 
-        document.getElementById("btnOpenCameraAfter").addEventListener("click", () => {
-          openDirectCamera("Kamera Dokumentasi Sesudah (After)", setAfterPreview);
-        });
-
-        document.getElementById("inpAfterPhoto").addEventListener("change", e => {
+        function handleAfterPhotoFile(e) {
           const file = e.target.files && e.target.files[0];
           if (!file) return;
           const reader = new FileReader();
           reader.onload = ev => setAfterPreview(ev.target.result);
           reader.readAsDataURL(file);
+        }
+
+        document.getElementById("btnOpenCameraAfter").addEventListener("click", () => {
+          const dc = document.getElementById("inpAfterDirectCam");
+          dc.value = "";
+          dc.click();
         });
+
+        document.getElementById("inpAfterPhoto").addEventListener("change", handleAfterPhotoFile);
+        document.getElementById("inpAfterDirectCam").addEventListener("change", handleAfterPhotoFile);
 
         document.getElementById("btnCancelModal").addEventListener("click", closeModal);
         document.getElementById("formTeknisiAction").addEventListener("submit", e => {
@@ -3638,19 +3645,26 @@
         document.getElementById("beforePreviewWrap").classList.add("hidden");
         document.getElementById("beforeEmptyHint").classList.remove("hidden");
         document.getElementById("inpBeforeNativeCam").value = "";
+        const dc = document.getElementById("inpBeforeDirectCam");
+        if (dc) dc.value = "";
       }
 
-      document.getElementById("btnOpenCameraBefore").addEventListener("click", () => {
-        openDirectCamera("Kamera Dokumentasi Sebelum (Before)", setBeforePreview);
-      });
-      document.getElementById("btnClearBeforePhoto").addEventListener("click", clearBeforePreview);
-      document.getElementById("inpBeforeNativeCam").addEventListener("change", e => {
+      function handleBeforePhotoFile(e) {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
         const reader = new FileReader();
         reader.onload = ev => setBeforePreview(ev.target.result);
         reader.readAsDataURL(file);
+      }
+
+      document.getElementById("btnOpenCameraBefore").addEventListener("click", () => {
+        const dc = document.getElementById("inpBeforeDirectCam");
+        dc.value = "";
+        dc.click();
       });
+      document.getElementById("btnClearBeforePhoto").addEventListener("click", clearBeforePreview);
+      document.getElementById("inpBeforeNativeCam").addEventListener("change", handleBeforePhotoFile);
+      document.getElementById("inpBeforeDirectCam").addEventListener("change", handleBeforePhotoFile);
 
       document.getElementById("createWoForm").addEventListener("submit", e => {
         e.preventDefault();
