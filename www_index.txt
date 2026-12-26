@@ -443,10 +443,10 @@
               <option value="ALL">Semua Area</option>
             </select>
             <button id="btnExportCsv" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition">
-              <i data-lucide="download" class="w-4 h-4"></i> Export CSV
+              <i data-lucide="download" class="w-4 h-4"></i> Download CSV
             </button>
             <button id="btnPrintReport" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-extrabold transition">
-              <i data-lucide="printer" class="w-4 h-4"></i> Cetak / PDF
+              <i data-lucide="file-down" class="w-4 h-4"></i> Download PDF
             </button>
           </div>
         </div>
@@ -1319,14 +1319,9 @@
                 <i data-lucide="copy" class="w-4 h-4"></i> Salin Pesan
               </button>
               <div class="flex flex-wrap items-center gap-2">
-                ${hasAnyPhoto ? `
-                  <button id="btnShareWaPhotos" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 text-slate-950 text-xs font-extrabold shadow-sm">
-                    <i data-lucide="share-2" class="w-4 h-4"></i> Kirim WA + Foto ${beforePhoto && afterPhoto ? "Before & After" : (afterPhoto ? "After" : "Before")}
-                  </button>
-                ` : ""}
-                <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">
-                  <i data-lucide="external-link" class="w-4 h-4"></i> Buka di WhatsApp
-                </a>
+                <button id="btnShareWaPhotos" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 text-slate-950 text-xs font-extrabold shadow-sm">
+                  <i data-lucide="send" class="w-4 h-4"></i> ${hasAnyPhoto ? `Kirim ke WhatsApp + Foto ${beforePhoto && afterPhoto ? "Before & After" : (afterPhoto ? "After" : "Before")}` : "Kirim ke WhatsApp"}
+                </button>
                 <button id="btnGoToWoFromWa" type="button" class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-extrabold">
                   Lihat Antrean WO
                 </button>
@@ -1343,6 +1338,15 @@
         const btnSharePhotos = document.getElementById("btnShareWaPhotos");
         if (btnSharePhotos) {
           btnSharePhotos.addEventListener("click", async () => {
+            if (window.AndroidNative && typeof window.AndroidNative.shareToWhatsApp === "function") {
+              try {
+                window.AndroidNative.shareToWhatsApp(waMsg, beforePhoto || "", afterPhoto || "");
+                showToast(hasAnyPhoto ? "Membuka WhatsApp dengan foto dokumentasi & laporan..." : "Membuka WhatsApp...");
+                return;
+              } catch (err) {
+                console.error("AndroidNative shareToWhatsApp error:", err);
+              }
+            }
             const safeId = (wo && wo.id ? wo.id : "WO").replace(/[^A-Za-z0-9_-]/g, "_");
             const files = [];
             if (beforePhoto) {
@@ -1366,11 +1370,10 @@
                 if (err && err.name === "AbortError") return;
               }
             }
-            // Fallback: copy text, save photos, and open WhatsApp
             copyText(waMsg);
             if (beforePhoto) downloadDataUrl(beforePhoto, `${safeId}_BEFORE.jpg`);
             if (afterPhoto) downloadDataUrl(afterPhoto, `${safeId}_AFTER.jpg`);
-            showToast("Foto Before/After diunduh & teks disalin. Lampirkan foto di WhatsApp.");
+            showToast(hasAnyPhoto ? "Foto dokumentasi diunduh & teks disalin. Lampirkan foto di WhatsApp." : "Membuka WhatsApp...");
             window.open(waUrl, "_blank", "noopener,noreferrer");
           });
         }
@@ -1812,6 +1815,46 @@
         }
       }
 
+      function utf8ToBase64(str) {
+        const bytes = new TextEncoder().encode(str);
+        let bin = "";
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin);
+      }
+
+      function bytesToBase64(bytes) {
+        let bin = "";
+        const chunk = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunk) {
+          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+        }
+        return btoa(bin);
+      }
+
+      function triggerDownloadFile(filename, mimeType, base64Data, openAfterSave = true) {
+        if (window.AndroidNative && typeof window.AndroidNative.saveAndOpenFile === "function") {
+          try {
+            window.AndroidNative.saveAndOpenFile(filename, mimeType, base64Data, Boolean(openAfterSave));
+            return true;
+          } catch (err) {
+            console.error("AndroidNative saveAndOpenFile error:", err);
+          }
+        }
+        const raw = atob(base64Data);
+        const arr = new Uint8Array(raw.length);
+        for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+        const blob = new Blob([arr], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        return true;
+      }
+
       function exportMonthlyCsv() {
         const ym = (document.getElementById("reportMonth").value || currentMonthStr()).slice(0, 7);
         const list = getMonthlyFilteredWos();
@@ -1825,16 +1868,206 @@
           return [w.notifNo || "", w.id, w.createdAt, w.area, w.equipment, w.category, w.priority, w.reporter, off ? off.name : "", frm ? frm.name : "", tek ? tek.name : "", w.status, w.description, w.teknisiFindings, w.spareParts, avg].map(esc).join(",");
         });
         const csvContent = "\uFEFF" + headers.map(esc).join(",") + "\n" + rows.join("\n");
-        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `Report_Bulanan_e-electricsmart_${ym}.csv`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        showToast(`Report bulanan ${ym} berhasil diekspor ke CSV.`);
+        const filename = `Report_Bulanan_e-electricsmart_${ym}.csv`;
+        triggerDownloadFile(filename, "text/csv", utf8ToBase64(csvContent), true);
+        showToast(`File CSV ${filename} berhasil diunduh.`);
+      }
+
+      // Pure-JS Zero-Dependency Multi-Page A4 PDF Builder (100% Offline Android & Desktop)
+      function buildMonthlyReportPdfBytes(ym, areaFilter, list) {
+        const cleanPdfText = s => String(s || "-")
+          .replace(/[^\x20-\x7E]/g, " ")
+          .replace(/\\/g, "\\\\")
+          .replace(/\(/g, "\\(")
+          .replace(/\)/g, "\\)");
+
+        const wrapText = (str, maxChars) => {
+          const words = String(str || "-").replace(/[^\x20-\x7E]/g, " ").split(/\s+/);
+          const out = [];
+          let cur = "";
+          for (const w of words) {
+            if ((cur + " " + w).trim().length <= maxChars) {
+              cur = (cur + " " + w).trim();
+            } else {
+              if (cur) out.push(cur);
+              cur = w.length > maxChars ? w.slice(0, maxChars) : w;
+            }
+          }
+          if (cur) out.push(cur);
+          return out.length ? out : ["-"];
+        };
+
+        const pages = [];
+        let cmds = [];
+        let y = 785;
+
+        const addPageHeader = (pageNum) => {
+          cmds = [];
+          cmds.push("0.04 0.12 0.22 rg 36 785 523 42 re f");
+          cmds.push("0.02 0.71 0.83 rg 36 783 523 2 re f");
+          cmds.push("BT /F2 13 Tf 1 1 1 rg 48 808 Td (REPORT BULANAN AKTIVITAS PEKERJAAN - e-electricsmart) Tj ET");
+          cmds.push(`BT /F1 8.5 Tf 0.65 0.92 0.98 rg 48 793 Td (${cleanPdfText("Periode: " + ym + "  |  Area: " + (areaFilter === "ALL" ? "Semua Area (13 Area)" : areaFilter) + "  |  Dicetak: " + nowLabel() + "  |  Hal. " + pageNum)}) Tj ET`);
+          y = 762;
+        };
+
+        const flushPage = () => {
+          if (cmds.length > 0) pages.push(cmds.join("\n"));
+        };
+
+        const ensureSpace = (needed) => {
+          if (y - needed < 48) {
+            flushPage();
+            addPageHeader(pages.length + 1);
+          }
+        };
+
+        addPageHeader(1);
+
+        const total = list.length;
+        const closed = list.filter(w => w.status === "CLOSED").length;
+        const pct = total > 0 ? Math.round((closed / total) * 100) : 0;
+        const rated = list.filter(w => w.ratings);
+        const avgRate = rated.length
+          ? (rated.reduce((acc, w) => acc + ((w.ratings.teknisi + w.ratings.foreman + w.ratings.officer) / 3), 0) / rated.length).toFixed(2)
+          : "0.00";
+
+        const kpis = [
+          { label: "TOTAL WORK ORDER", val: String(total) },
+          { label: "SELESAI (CLOSED)", val: String(closed) },
+          { label: "TINGKAT SELESAI", val: `${pct}%` },
+          { label: "RATA-RATA RATING", val: `${avgRate} / 5.00` }
+        ];
+        kpis.forEach((k, idx) => {
+          const x = 36 + idx * 132;
+          cmds.push(`0.94 0.97 0.99 rg ${x} ${y - 36} 126 38 re f`);
+          cmds.push(`0.80 0.88 0.93 RG 0.6 w ${x} ${y - 36} 126 38 re S`);
+          cmds.push(`BT /F2 7 Tf 0.25 0.35 0.45 rg ${x + 8} ${y - 12} Td (${cleanPdfText(k.label)}) Tj ET`);
+          cmds.push(`BT /F2 13 Tf 0.04 0.12 0.22 rg ${x + 8} ${y - 29} Td (${cleanPdfText(k.val)}) Tj ET`);
+        });
+        y -= 54;
+
+        ensureSpace(70);
+        cmds.push(`BT /F2 10.5 Tf 0.04 0.12 0.22 rg 36 ${y} Td (1. REKAPITULASI PER AREA KERJA) Tj ET`);
+        y -= 14;
+        cmds.push(`0.08 0.22 0.36 rg 36 ${y - 14} 523 16 re f`);
+        cmds.push(`BT /F2 8 Tf 1 1 1 rg 42 ${y - 9} Td (Area Kerja) Tj 210 ${y - 9} Td (Total WO) Tj 310 ${y - 9} Td (Selesai) Tj 410 ${y - 9} Td (Proses) Tj ET`);
+        y -= 16;
+
+        WORK_AREAS.forEach((area, i) => {
+          const aWos = list.filter(w => w.area === area);
+          const aDone = aWos.filter(w => w.status === "CLOSED").length;
+          const aOpen = aWos.length - aDone;
+          ensureSpace(16);
+          if (i % 2 === 0) cmds.push(`0.97 0.98 0.99 rg 36 ${y - 13} 523 14 re f`);
+          cmds.push(`BT /F1 8 Tf 0.1 0.15 0.2 rg 42 ${y - 9} Td (${cleanPdfText(area)}) Tj 210 ${y - 9} Td (${aWos.length}) Tj 310 ${y - 9} Td (${aDone}) Tj 410 ${y - 9} Td (${aOpen}) Tj ET`);
+          y -= 14;
+        });
+
+        y -= 14;
+        ensureSpace(70);
+        cmds.push(`BT /F2 10.5 Tf 0.04 0.12 0.22 rg 36 ${y} Td (2. REKAPITULASI AKTIVITAS PERSONEL) Tj ET`);
+        y -= 14;
+        cmds.push(`0.08 0.22 0.36 rg 36 ${y - 14} 523 16 re f`);
+        cmds.push(`BT /F2 8 Tf 1 1 1 rg 42 ${y - 9} Td (Nama Personel) Tj 235 ${y - 9} Td (Role) Tj 380 ${y - 9} Td (Total WO) Tj 470 ${y - 9} Td (Rating) Tj ET`);
+        y -= 16;
+
+        state.staff.filter(s => s.role !== "User").forEach((s, i) => {
+          const involved = list.filter(w => w.officerId === s.id || w.foremanId === s.id || w.teknisiId === s.id);
+          const scores = [];
+          involved.forEach(w => {
+            if (!w.ratings) return;
+            if (w.officerId === s.id) scores.push(w.ratings.officer);
+            if (w.foremanId === s.id) scores.push(w.ratings.foreman);
+            if (w.teknisiId === s.id) scores.push(w.ratings.teknisi);
+          });
+          const mAvg = scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(2) : "0.00";
+          ensureSpace(16);
+          if (i % 2 === 0) cmds.push(`0.97 0.98 0.99 rg 36 ${y - 13} 523 14 re f`);
+          cmds.push(`BT /F1 8 Tf 0.1 0.15 0.2 rg 42 ${y - 9} Td (${cleanPdfText(s.name)}) Tj 235 ${y - 9} Td (${cleanPdfText(s.role)}) Tj 380 ${y - 9} Td (${involved.length}) Tj 470 ${y - 9} Td (${mAvg}) Tj ET`);
+          y -= 14;
+        });
+
+        y -= 14;
+        ensureSpace(70);
+        cmds.push(`BT /F2 10.5 Tf 0.04 0.12 0.22 rg 36 ${y} Td (3. RINCIAN AKTIVITAS WORK ORDER BULAN ${cleanPdfText(ym)}) Tj ET`);
+        y -= 14;
+        cmds.push(`0.08 0.22 0.36 rg 36 ${y - 14} 523 16 re f`);
+        cmds.push(`BT /F2 7.5 Tf 1 1 1 rg 40 ${y - 9} Td (No Notif / WO) Tj 135 ${y - 9} Td (Area) Tj 188 ${y - 9} Td (Equipment & Tindakan) Tj 395 ${y - 9} Td (Teknisi) Tj 485 ${y - 9} Td (Status) Tj ET`);
+        y -= 16;
+
+        if (list.length === 0) {
+          ensureSpace(24);
+          cmds.push(`BT /F1 8.5 Tf 0.4 0.45 0.5 rg 42 ${y - 12} Td (Belum ada aktivitas Work Order pada periode bulan ${cleanPdfText(ym)}.) Tj ET`);
+          y -= 22;
+        } else {
+          list.forEach((wo, i) => {
+            const tek = getStaffById(wo.teknisiId);
+            const descLine = `${wo.equipment || "-"} - ${wo.teknisiFindings || wo.description || "-"}`;
+            const wrapped = wrapText(descLine, 42).slice(0, 3);
+            const rowH = Math.max(24, wrapped.length * 10 + 10);
+            ensureSpace(rowH + 4);
+            if (i % 2 === 0) cmds.push(`0.97 0.98 0.99 rg 36 ${y - rowH + 2} 523 ${rowH} re f`);
+            cmds.push(`0.88 0.91 0.94 RG 0.4 w 36 ${y - rowH + 2} m 559 ${y - rowH + 2} l S`);
+            cmds.push(`BT /F2 7.5 Tf 0.04 0.12 0.22 rg 40 ${y - 9} Td (${cleanPdfText(wo.notifNo ? "N:" + wo.notifNo : wo.id)}) Tj ET`);
+            cmds.push(`BT /F1 7 Tf 0.35 0.42 0.5 rg 40 ${y - 19} Td (${cleanPdfText(wo.id)}) Tj ET`);
+            cmds.push(`BT /F2 7.5 Tf 0.04 0.12 0.22 rg 135 ${y - 9} Td (${cleanPdfText(wo.area)}) Tj ET`);
+            cmds.push(`BT /F1 7 Tf 0.35 0.42 0.5 rg 135 ${y - 19} Td (${cleanPdfText(wo.priority)}) Tj ET`);
+            wrapped.forEach((ln, li) => {
+              cmds.push(`BT /F1 7.5 Tf 0.1 0.15 0.2 rg 188 ${y - 9 - li * 10} Td (${cleanPdfText(ln)}) Tj ET`);
+            });
+            cmds.push(`BT /F1 7.5 Tf 0.1 0.15 0.2 rg 395 ${y - 9} Td (${cleanPdfText(tek ? tek.name : "-")}) Tj ET`);
+            const stLbl = STATUS_META[wo.status] ? STATUS_META[wo.status].label.replace(/^\d+\.\s*/, "") : wo.status;
+            cmds.push(`BT /F2 7 Tf 0.05 0.45 0.32 rg 485 ${y - 9} Td (${cleanPdfText(stLbl)}) Tj ET`);
+            y -= rowH;
+          });
+        }
+
+        flushPage();
+
+        const objects = [];
+        const addObj = body => {
+          objects.push(body);
+          return objects.length;
+        };
+
+        const fontRegId = addObj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+        const fontBoldId = addObj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>");
+        const pagesId = addObj("");
+        const pageIds = [];
+
+        pages.forEach(streamStr => {
+          const streamBytes = new TextEncoder().encode(streamStr);
+          const contentId = addObj(`<< /Length ${streamBytes.length} >>\nstream\n${streamStr}\nendstream`);
+          const pageId = addObj(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 ${fontRegId} 0 R /F2 ${fontBoldId} 0 R >> >> /Contents ${contentId} 0 R >>`);
+          pageIds.push(pageId);
+        });
+
+        objects[pagesId - 1] = `<< /Type /Pages /Kids [${pageIds.map(id => `${id} 0 R`).join(" ")}] /Count ${pageIds.length} >>`;
+        const catalogId = addObj(`<< /Type /Catalog /Pages ${pagesId} 0 R >>`);
+
+        let pdf = "%PDF-1.4\n";
+        const offsets = [0];
+        objects.forEach((obj, idx) => {
+          offsets.push(pdf.length);
+          pdf += `${idx + 1} 0 obj\n${obj}\nendobj\n`;
+        });
+        const xrefStart = pdf.length;
+        pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+        for (let i = 1; i <= objects.length; i++) {
+          pdf += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
+        }
+        pdf += `trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
+        return new TextEncoder().encode(pdf);
+      }
+
+      function exportMonthlyPdf() {
+        const ym = (document.getElementById("reportMonth").value || currentMonthStr()).slice(0, 7);
+        const areaFilter = document.getElementById("reportFilterArea").value || "ALL";
+        const list = getMonthlyFilteredWos();
+        const pdfBytes = buildMonthlyReportPdfBytes(ym, areaFilter, list);
+        const filename = `Report_Bulanan_e-electricsmart_${ym}.pdf`;
+        triggerDownloadFile(filename, "application/pdf", bytesToBase64(pdfBytes), true);
+        showToast(`File PDF ${filename} berhasil diunduh.`);
       }
 
       function openWoDetailModal(woId) {
@@ -2572,7 +2805,7 @@
       document.getElementById("reportMonth").addEventListener("change", renderMonthlyReport);
       document.getElementById("reportFilterArea").addEventListener("change", renderMonthlyReport);
       document.getElementById("btnExportCsv").addEventListener("click", exportMonthlyCsv);
-      document.getElementById("btnPrintReport").addEventListener("click", () => window.print());
+      document.getElementById("btnPrintReport").addEventListener("click", exportMonthlyPdf);
 
       document.getElementById("btnAddStaff").addEventListener("click", () => openStaffFormModal(null));
       document.querySelectorAll(".rate-filter-btn").forEach(btn => {

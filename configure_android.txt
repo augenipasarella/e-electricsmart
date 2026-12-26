@@ -1,0 +1,265 @@
+from pathlib import Path
+
+# 1. AndroidManifest.xml: camera, media, storage, and WhatsApp/PDF/CSV queries
+manifest_path = Path("android/app/src/main/AndroidManifest.xml")
+manifest = manifest_path.read_text(encoding="utf-8")
+perms = [
+    '<uses-permission android:name="android.permission.CAMERA" />',
+    '<uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />',
+    '<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />',
+    '<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />',
+    '<uses-feature android:name="android.hardware.camera" android:required="false" />',
+]
+inject = "\n    ".join(p for p in perms if p not in manifest)
+if inject:
+    manifest = manifest.replace("<application", f"    {inject}\n    <application", 1)
+
+queries_block = """    <queries>
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="application/pdf" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="text/csv" />
+        </intent>
+    </queries>"""
+
+if "<queries>" not in manifest:
+    manifest = manifest.replace("</manifest>", f"{queries_block}\n</manifest>", 1)
+manifest_path.write_text(manifest, encoding="utf-8")
+
+# 2. file_paths.xml: ensure cache-path and files-path are exposed via FileProvider
+fp_path = Path("android/app/src/main/res/xml/file_paths.xml")
+fp_path.parent.mkdir(parents=True, exist_ok=True)
+fp_path.write_text("""<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <cache-path name="shared_cache" path="." />
+    <files-path name="shared_files" path="." />
+    <external-path name="my_images" path="." />
+    <external-cache-path name="external_cache" path="." />
+</paths>
+""", encoding="utf-8")
+
+# 3. MainActivity.java: runtime permissions + AndroidNativeBridge (CSV/PDF Download + WhatsApp Share with Before/After Photos)
+main_act = Path("android/app/src/main/java/com/electricsmart/workorder/MainActivity.java")
+main_act.write_text("""package com.electricsmart.workorder;
+
+import android.Manifest;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.ContentValues;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.webkit.JavascriptInterface;
+import android.widget.Toast;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
+import com.getcapacitor.BridgeActivity;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+import java.util.ArrayList;
+import java.util.List;
+
+public class MainActivity extends BridgeActivity {
+    private static final int REQ_PERMS = 1001;
+
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        requestRuntimePermissions();
+        if (this.bridge != null && this.bridge.getWebView() != null) {
+            this.bridge.getWebView().addJavascriptInterface(new AndroidNativeBridge(), "AndroidNative");
+        }
+    }
+
+    private void requestRuntimePermissions() {
+        List<String> needed = new ArrayList<>();
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            needed.add(Manifest.permission.CAMERA);
+        }
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                needed.add(Manifest.permission.WRITE_EXTERNAL_STORAGE);
+            }
+        }
+        if (!needed.isEmpty()) {
+            ActivityCompat.requestPermissions(this, needed.toArray(new String[0]), REQ_PERMS);
+        }
+    }
+
+    private boolean isPackageInstalled(String pkg) {
+        try {
+            getPackageManager().getPackageInfo(pkg, 0);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private File writeDataUrlToFile(String dataUrl, File dir, String filename) {
+        if (dataUrl == null || dataUrl.trim().isEmpty()) return null;
+        try {
+            String base64Part = dataUrl.contains(",") ? dataUrl.substring(dataUrl.indexOf(",") + 1) : dataUrl;
+            byte[] bytes = Base64.decode(base64Part, Base64.DEFAULT);
+            if (!dir.exists()) dir.mkdirs();
+            File outFile = new File(dir, filename);
+            try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                fos.write(bytes);
+                fos.flush();
+            }
+            return outFile;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    public class AndroidNativeBridge {
+
+        @JavascriptInterface
+        public void saveAndOpenFile(String filename, String mimeType, String base64Data, boolean openAfterSave) {
+            runOnUiThread(() -> {
+                try {
+                    byte[] bytes = Base64.decode(base64Data, Base64.DEFAULT);
+                    String safeName = (filename == null || filename.trim().isEmpty())
+                            ? "report_e_electricsmart"
+                            : filename.replaceAll("[^A-Za-z0-9._-]", "_");
+
+                    // 1. Save to Public Downloads/e-electricsmart
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        ContentValues values = new ContentValues();
+                        values.put(MediaStore.MediaColumns.DISPLAY_NAME, safeName);
+                        values.put(MediaStore.MediaColumns.MIME_TYPE, mimeType);
+                        values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/e-electricsmart");
+                        Uri dlUri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                        if (dlUri != null) {
+                            try (OutputStream os = getContentResolver().openOutputStream(dlUri)) {
+                                if (os != null) {
+                                    os.write(bytes);
+                                    os.flush();
+                                }
+                            }
+                        }
+                    } else {
+                        File dlDir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "e-electricsmart");
+                        if (!dlDir.exists()) dlDir.mkdirs();
+                        File dlFile = new File(dlDir, safeName);
+                        try (FileOutputStream fos = new FileOutputStream(dlFile)) {
+                            fos.write(bytes);
+                            fos.flush();
+                        }
+                    }
+
+                    // 2. Also write to cacheDir to open immediately via FileProvider
+                    File cacheDir = new File(getCacheDir(), "downloads");
+                    if (!cacheDir.exists()) cacheDir.mkdirs();
+                    File cacheFile = new File(cacheDir, safeName);
+                    try (FileOutputStream fos = new FileOutputStream(cacheFile)) {
+                        fos.write(bytes);
+                        fos.flush();
+                    }
+
+                    Toast.makeText(MainActivity.this, "Tersimpan di Download/e-electricsmart/" + safeName, Toast.LENGTH_LONG).show();
+
+                    if (openAfterSave) {
+                        Uri fileUri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", cacheFile);
+                        Intent viewIntent = new Intent(Intent.ACTION_VIEW);
+                        viewIntent.setDataAndType(fileUri, mimeType);
+                        viewIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                        try {
+                            startActivity(Intent.createChooser(viewIntent, "Buka " + safeName));
+                        } catch (Exception ignored) {
+                            // File is safely saved in Downloads even if no viewer app is installed
+                        }
+                    }
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "Gagal menyimpan file: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void shareToWhatsApp(String text, String beforeDataUrl, String afterDataUrl) {
+            runOnUiThread(() -> {
+                try {
+                    String safeText = text != null ? text : "";
+                    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) {
+                        cm.setPrimaryClip(ClipData.newPlainText("e-electricsmart WA Report", safeText));
+                    }
+
+                    File shareDir = new File(getCacheDir(), "wa_share");
+                    long ts = System.currentTimeMillis();
+                    ArrayList<Uri> uris = new ArrayList<>();
+
+                    File beforeFile = writeDataUrlToFile(beforeDataUrl, shareDir, "BEFORE_" + ts + ".jpg");
+                    if (beforeFile != null) {
+                        uris.add(FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", beforeFile));
+                    }
+                    File afterFile = writeDataUrlToFile(afterDataUrl, shareDir, "AFTER_" + ts + ".jpg");
+                    if (afterFile != null) {
+                        uris.add(FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", afterFile));
+                    }
+
+                    Intent intent;
+                    if (uris.size() > 1) {
+                        intent = new Intent(Intent.ACTION_SEND_MULTIPLE);
+                        intent.setType("image/*");
+                        intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+                        intent.putExtra(Intent.EXTRA_TEXT, safeText);
+                    } else if (uris.size() == 1) {
+                        intent = new Intent(Intent.ACTION_SEND);
+                        intent.setType("image/*");
+                        intent.putExtra(Intent.EXTRA_STREAM, uris.get(0));
+                        intent.putExtra(Intent.EXTRA_TEXT, safeText);
+                    } else {
+                        intent = new Intent(Intent.ACTION_SEND);
+                        intent.setType("text/plain");
+                        intent.putExtra(Intent.EXTRA_TEXT, safeText);
+                    }
+
+                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    if (!uris.isEmpty()) {
+                        ClipData clip = ClipData.newRawUri("Foto Dokumentasi", uris.get(0));
+                        for (int i = 1; i < uris.size(); i++) {
+                            clip.addItem(new ClipData.Item(uris.get(i)));
+                        }
+                        intent.setClipData(clip);
+                    }
+
+                    String targetPkg = null;
+                    if (isPackageInstalled("com.whatsapp")) {
+                        targetPkg = "com.whatsapp";
+                    } else if (isPackageInstalled("com.whatsapp.w4b")) {
+                        targetPkg = "com.whatsapp.w4b";
+                    }
+
+                    if (targetPkg != null) {
+                        intent.setPackage(targetPkg);
+                        for (Uri u : uris) {
+                            grantUriPermission(targetPkg, u, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        }
+                        startActivity(intent);
+                    } else {
+                        startActivity(Intent.createChooser(intent, "Kirim Report & Foto ke WhatsApp Group"));
+                    }
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "Gagal membuka WhatsApp: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+    }
+}
+""", encoding="utf-8")
+print("Configured AndroidManifest.xml, file_paths.xml, and MainActivity.java successfully.")
