@@ -237,6 +237,11 @@
             <i data-lucide="bell-plus" class="w-4 h-4"></i>
             <span>Input Notifikasi</span>
           </button>
+          <button type="button" data-tab="pm" class="nav-tab flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold whitespace-nowrap border-b-2 transition">
+            <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+            <span>Jadwal PM 2027</span>
+            <span id="badgePmToday" class="text-[10px] px-1.5 py-0.5 rounded-full bg-cyan-400 text-slate-950 font-extrabold">0</span>
+          </button>
           <button type="button" data-tab="reports" class="nav-tab flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold whitespace-nowrap border-b-2 transition">
             <i data-lucide="file-bar-chart-2" class="w-4 h-4"></i>
             <span>Report Bulanan</span>
@@ -702,6 +707,168 @@
         </div>
       </section>
 
+
+      <!-- ==================== TAB: JADWAL PREVENTIVE MAINTENANCE 2027 ==================== -->
+      <section id="view-pm" class="tab-view hidden space-y-5">
+        <!-- Header & Alarm Harian Strip -->
+        <div class="cyber-card rounded-2xl p-4 sm:p-5 border border-cyan-500/30">
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-[11px] font-bold text-cyan-300 mb-2">
+                <i data-lucide="calendar-check-2" class="w-3.5 h-3.5"></i>
+                <span>PREVENTIVE MAINTENANCE SCHEDULE — 1 JAN 2027 s/d 31 DES 2027</span>
+              </div>
+              <h2 class="text-lg sm:text-xl font-extrabold text-white tracking-tight">Jadwal Eksekusi Preventive Maintenance (365 Hari)</h2>
+              <p class="text-xs text-slate-400 mt-1">
+                PM Panel (2 minggu · 13 area) • PM Grounding (4 minggu · 13 area) • PM Trafo (4 minggu · 4 area) • PM Kabel Tray (6 minggu · 13 area) • PM Capacitor Bank (4 minggu · 4 area)
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btnPmTestAlarm" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 text-xs font-bold transition">
+                <i data-lucide="bell-ring" class="w-4 h-4"></i>
+                <span>Tes Alarm PM</span>
+              </button>
+              <button id="btnPmExportCsv" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 text-xs font-bold transition">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>Export CSV 2027</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Pengaturan Alarm Harian PM -->
+          <div class="mt-4 pt-4 border-t border-slate-800/90 grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
+            <div class="lg:col-span-5 flex items-center gap-3 bg-slate-900/80 border border-amber-500/30 rounded-xl px-3.5 py-2.5">
+              <div class="w-9 h-9 rounded-lg bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 flex-shrink-0">
+                <i data-lucide="alarm-clock" class="w-5 h-5"></i>
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-bold text-amber-200 flex items-center gap-2">
+                  <span>Alarm Pengingat PM Harian</span>
+                  <span id="pmAlarmStatusPill" class="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">AKTIF</span>
+                </div>
+                <div id="pmAlarmSummaryText" class="text-[11px] text-slate-400 truncate">Berbunyi tiap hari pukul 07:30 jika ada PM belum selesai</div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-7 flex flex-wrap items-center gap-2.5">
+              <label class="inline-flex items-center gap-2 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-200 cursor-pointer">
+                <input id="pmAlarmEnabled" type="checkbox" class="accent-cyan-400 w-4 h-4" checked />
+                <span class="font-semibold">Aktifkan Alarm</span>
+              </label>
+              <label class="inline-flex items-center gap-2 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-1.5 text-xs text-slate-200">
+                <span class="text-slate-400 font-semibold">Jam:</span>
+                <input id="pmAlarmTime" type="time" value="07:30" class="bg-transparent text-cyan-300 font-mono font-bold outline-none" />
+              </label>
+              <label class="inline-flex items-center gap-2 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-200 cursor-pointer">
+                <input id="pmAlarmSound" type="checkbox" class="accent-amber-400 w-4 h-4" checked />
+                <span class="font-semibold">Suara &amp; Getar</span>
+              </label>
+              <button id="btnPmReqNotif" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-200 text-xs font-semibold transition">
+                <i data-lucide="bell" class="w-3.5 h-3.5"></i>
+                <span>Izin Notifikasi HP</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPI Ringkasan PM 2027 -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="cyber-card rounded-2xl p-4">
+            <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Total Jadwal 2027</div>
+            <div id="pmKpiTotal" class="text-2xl font-extrabold text-cyan-300 mt-1">0</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">365/365 hari terisi rutin</div>
+          </div>
+          <div class="cyber-card rounded-2xl p-4">
+            <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">PM Tanggal Aktif</div>
+            <div id="pmKpiToday" class="text-2xl font-extrabold text-amber-300 mt-1">0</div>
+            <div id="pmKpiTodayDate" class="text-[11px] text-slate-400 mt-0.5">01 Jan 2027</div>
+          </div>
+          <div class="cyber-card rounded-2xl p-4">
+            <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">PM Selesai</div>
+            <div id="pmKpiDone" class="text-2xl font-extrabold text-emerald-300 mt-1">0</div>
+            <div id="pmKpiPct" class="text-[11px] text-slate-400 mt-0.5">0% selesai</div>
+          </div>
+          <div class="cyber-card rounded-2xl p-4">
+            <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Template Dokumentasi</div>
+            <div class="text-2xl font-extrabold text-fuchsia-300 mt-1">30 Kolom</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Kamera Before &amp; After per PM</div>
+          </div>
+        </div>
+
+        <!-- Filter & Kontrol Jadwal PM -->
+        <div class="cyber-card rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5" id="pmModeBtns">
+              <button type="button" data-pm-mode="daily" class="pm-mode-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition bg-cyan-500/20 text-cyan-200 border-cyan-400/50">Harian (Per Tanggal)</button>
+              <button type="button" data-pm-mode="monthly" class="pm-mode-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition bg-slate-900 text-slate-300 border-slate-700">Per Bulan</button>
+              <button type="button" data-pm-mode="yearly" class="pm-mode-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition bg-slate-900 text-slate-300 border-slate-700">Semua 1 Tahun (2027)</button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="btnPmPrevDay" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">&larr; Prev</button>
+              <input id="pmFilterDate" type="date" min="2027-01-01" max="2027-12-31" value="2027-01-01" class="cyber-input rounded-lg px-2.5 py-1.5 text-xs font-mono" />
+              <button id="btnPmNextDay" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">Next &rarr;</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <select id="pmFilterMonth" class="cyber-input rounded-xl px-3 py-2 text-xs">
+              <option value="ALL">Semua Bulan (Jan–Des 2027)</option>
+              <option value="2027-01">Januari 2027</option>
+              <option value="2027-02">Februari 2027</option>
+              <option value="2027-03">Maret 2027</option>
+              <option value="2027-04">April 2027</option>
+              <option value="2027-05">Mei 2027</option>
+              <option value="2027-06">Juni 2027</option>
+              <option value="2027-07">Juli 2027</option>
+              <option value="2027-08">Agustus 2027</option>
+              <option value="2027-09">September 2027</option>
+              <option value="2027-10">Oktober 2027</option>
+              <option value="2027-11">November 2027</option>
+              <option value="2027-12">Desember 2027</option>
+            </select>
+            <select id="pmFilterCategory" class="cyber-input rounded-xl px-3 py-2 text-xs">
+              <option value="ALL">Semua Kategori PM (5)</option>
+              <option value="PM Panel">PM Panel (2 Minggu)</option>
+              <option value="PM Grounding">PM Grounding (4 Minggu)</option>
+              <option value="PM Trafo">PM Trafo (4 Minggu)</option>
+              <option value="PM Kabel Tray">PM Kabel Tray (6 Minggu)</option>
+              <option value="PM Capacitor Bank">PM Capacitor Bank (4 Minggu)</option>
+            </select>
+            <select id="pmFilterArea" class="cyber-input rounded-xl px-3 py-2 text-xs">
+              <option value="ALL">Semua Area (13)</option>
+              <option value="PP1">PP1</option>
+              <option value="PP2">PP2</option>
+              <option value="PHD">PHD</option>
+              <option value="Alstom">Alstom</option>
+              <option value="WTP1">WTP1</option>
+              <option value="WTP2">WTP2</option>
+              <option value="WTP3">WTP3</option>
+              <option value="SWRO1">SWRO1</option>
+              <option value="SWRO2">SWRO2</option>
+              <option value="WWTP1">WWTP1</option>
+              <option value="WWTP2">WWTP2</option>
+              <option value="WWTP3">WWTP3</option>
+              <option value="Pelletizing">Pelletizing</option>
+            </select>
+            <select id="pmFilterStatus" class="cyber-input rounded-xl px-3 py-2 text-xs">
+              <option value="ALL">Semua Status</option>
+              <option value="TERJADWAL">Belum Dikerjakan</option>
+              <option value="PROSES">Dalam Proses</option>
+              <option value="SELESAI">Selesai</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Daftar Jadwal PM Berurutan -->
+        <div class="cyber-card rounded-2xl overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-800/90 flex flex-wrap items-center justify-between gap-2 bg-slate-900/60">
+            <div class="text-xs sm:text-sm font-bold text-white" id="pmListTitle">Jadwal PM Harian</div>
+            <div class="text-[11px] text-cyan-300 font-semibold" id="pmListCount">0 pekerjaan</div>
+          </div>
+          <div id="pmScheduleList" class="divide-y divide-slate-800/80 max-h-[68vh] overflow-y-auto"></div>
+        </div>
+      </section>
+
     </main>
   </div>
 
@@ -743,6 +910,94 @@
           <button id="btnCapturePhoto" type="button" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-slate-950 text-xs font-extrabold inline-flex items-center gap-1.5 shadow-md">
             <i data-lucide="aperture" class="w-4 h-4"></i> Ambil Foto
           </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EKSEKUSI & DOKUMENTASI KAMERA PM (30 KOLOM BEFORE & AFTER) -->
+  <div id="pmDocModalOverlay" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+    <div class="cyber-card rounded-2xl shadow-2xl max-w-6xl w-full max-h-[94vh] flex flex-col overflow-hidden border border-cyan-400/40">
+      <div class="px-4 py-3 bg-slate-950/95 border-b border-cyan-500/30 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="pmDocCatBadge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/40">PM Panel</span>
+            <span id="pmDocAreaBadge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40">PP1</span>
+            <span id="pmDocDateLabel" class="text-xs font-mono text-slate-300">2027-01-01</span>
+          </div>
+          <h3 id="pmDocTitle" class="text-sm sm:text-base font-extrabold text-white mt-1">Dokumentasi PM — Template 30 Kolom (Sebelum &amp; Sesudah)</h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnPmDocExportCsv" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-emerald-300">CSV 30 Kolom</button>
+          <button id="btnPmDocSave" type="button" class="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">Simpan &amp; Sync</button>
+          <button id="btnClosePmDoc" type="button" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-rose-500/30 border border-slate-700 text-slate-200 flex items-center justify-center font-bold">&times;</button>
+        </div>
+      </div>
+
+      <!-- Bar Kontrol Eksekusi & Progress 30 Kolom -->
+      <div class="px-4 py-3 bg-slate-900/90 border-b border-slate-800 grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
+        <div class="md:col-span-3">
+          <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Status Eksekusi PM</label>
+          <select id="pmDocStatus" class="cyber-input w-full rounded-lg px-2.5 py-1.5 text-xs font-bold">
+            <option value="TERJADWAL">TERJADWAL (Belum Mulai)</option>
+            <option value="PROSES">PROSES (Sedang Dikerjakan)</option>
+            <option value="SELESAI">SELESAI (Closed)</option>
+          </select>
+        </div>
+        <div class="md:col-span-3">
+          <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Teknisi Pelaksana</label>
+          <input id="pmDocTechnician" type="text" class="cyber-input w-full rounded-lg px-2.5 py-1.5 text-xs" placeholder="Nama Teknisi" />
+        </div>
+        <div class="md:col-span-4">
+          <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Catatan Umum / Temuan PM</label>
+          <input id="pmDocNotes" type="text" class="cyber-input w-full rounded-lg px-2.5 py-1.5 text-xs" placeholder="Contoh: Cleaning, pengencangan baut, thermography normal..." />
+        </div>
+        <div class="md:col-span-2">
+          <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Filter 30 Kolom</label>
+          <select id="pmDocSlotFilter" class="cyber-input w-full rounded-lg px-2 py-1.5 text-xs">
+            <option value="ALL">Semua (30)</option>
+            <option value="FILLED">Sudah Terisi</option>
+            <option value="EMPTY">Belum Terisi</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="px-4 py-2 bg-slate-950/70 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div id="pmDocProgressText" class="font-bold text-cyan-300">Terisi: 0 / 30 Kolom (Before: 0 · After: 0)</div>
+        <div class="w-48 h-2 rounded-full bg-slate-800 overflow-hidden">
+          <div id="pmDocProgressBar" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Hidden file input untuk Kamera HP / Galeri per slot -->
+      <input id="pmSlotNativeCamInput" type="file" accept="image/*" capture="environment" class="hidden" />
+
+      <!-- Grid 30 Kolom Dokumentasi Sebelum & Sesudah -->
+      <div id="pmDocSlotsGrid" class="p-3 sm:p-4 overflow-y-auto grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 flex-1 bg-slate-950/60"></div>
+    </div>
+  </div>
+
+  <!-- MODAL ALARM / PENGINGAT HARIAN PREVENTIVE MAINTENANCE -->
+  <div id="pmAlarmModalOverlay" class="hidden fixed inset-0 z-[60] bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5">
+    <div class="cyber-card rounded-2xl shadow-2xl max-w-lg w-full border-2 border-amber-400/70 overflow-hidden">
+      <div class="px-5 py-4 bg-gradient-to-r from-amber-600/30 via-rose-600/20 to-cyan-600/20 border-b border-amber-400/40 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/25 border border-amber-300/60 flex items-center justify-center text-amber-300 animate-pulse">
+            <i data-lucide="bell-ring" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">ALARM PREVENTIVE MAINTENANCE HARIAN</div>
+            <h3 id="pmAlarmModalDate" class="text-base font-extrabold text-white">Jadwal PM Hari Ini</h3>
+          </div>
+        </div>
+      </div>
+      <div class="p-5 space-y-3">
+        <p class="text-xs text-slate-300">Berikut daftar pekerjaan Preventive Maintenance rutin yang wajib dieksekusi teknisi listrik hari ini:</p>
+        <div id="pmAlarmTaskList" class="space-y-2 max-h-64 overflow-y-auto"></div>
+        <div class="pt-3 flex flex-wrap items-center justify-end gap-2 border-t border-slate-800">
+          <button id="btnPmAlarmSnooze" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-amber-200">Tunda 10 Menit</button>
+          <button id="btnPmAlarmClose" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-300">Tutup</button>
+          <button id="btnPmAlarmOpenTab" type="button" class="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-extrabold">Buka Jadwal PM</button>
         </div>
       </div>
     </div>
@@ -1054,6 +1309,9 @@
               .on("postgres_changes", { event: "*", schema: "public", table: "staff_members" }, () => {
                 pullFromSupabase(true);
               })
+              .on("postgres_changes", { event: "*", schema: "public", table: "pm_executions" }, () => {
+                if (typeof pullPmFromSupabase === "function") pullPmFromSupabase(true);
+              })
               .subscribe();
           }
         } catch (err) {
@@ -1121,6 +1379,9 @@
               completedCount: Number(s.completed_count || 0),
               avgResponseMin: Number(s.avg_response_min || 0)
             }));
+          }
+          if (typeof pullPmFromSupabase === "function") {
+            await pullPmFromSupabase(true);
           }
           saveState();
           renderAll();
@@ -1607,6 +1868,16 @@
         const camOverlay = document.getElementById("cameraOverlay");
         if (camOverlay && !camOverlay.classList.contains("hidden")) {
           if (typeof closeDirectCamera === "function") closeDirectCamera();
+          return true;
+        }
+        const pmAlarmOv = document.getElementById("pmAlarmModalOverlay");
+        if (pmAlarmOv && !pmAlarmOv.classList.contains("hidden")) {
+          if (typeof closePmAlarmModal === "function") closePmAlarmModal();
+          return true;
+        }
+        const pmDocOv = document.getElementById("pmDocModalOverlay");
+        if (pmDocOv && !pmDocOv.classList.contains("hidden")) {
+          if (typeof closePmDocModal === "function") closePmDocModal();
           return true;
         }
         const modalOverlay = document.getElementById("modalOverlay");
@@ -2971,6 +3242,7 @@
         renderMonthlyReport();
         renderRatings();
         renderWaAndDocs();
+        if (typeof renderPmView === "function") renderPmView();
         if (window.lucide) lucide.createIcons();
       }
 
@@ -3307,6 +3579,703 @@
       });
 
       // Init
+
+      // ==================== PREVENTIVE MAINTENANCE 2027 ENGINE (365 HARI + 30 KOLOM + ALARM HARIAN) ====================
+      const PM_ALL_AREAS = ["PP1","PP2","PHD","Alstom","WTP1","WTP2","WTP3","SWRO1","SWRO2","WWTP1","WWTP2","WWTP3","Pelletizing"];
+      const PM_TRAFO_CAP_AREAS = ["PP1","PP2","WTP2","Pelletizing"];
+      const PM_RULES = [
+        { key: "PANEL", name: "PM Panel", intervalDays: 14, intervalLabel: "Per 2 Minggu", areas: PM_ALL_AREAS, color: "bg-cyan-500/20 text-cyan-300 border-cyan-400/40", offsetFn: (i) => i },
+        { key: "GROUNDING", name: "PM Grounding", intervalDays: 28, intervalLabel: "Per 4 Minggu", areas: PM_ALL_AREAS, color: "bg-emerald-500/20 text-emerald-300 border-emerald-400/40", offsetFn: (i) => (i * 2 + 1) % 28 },
+        { key: "TRAFO", name: "PM Trafo", intervalDays: 28, intervalLabel: "Per 4 Minggu", areas: PM_TRAFO_CAP_AREAS, color: "bg-amber-500/20 text-amber-200 border-amber-400/40", offsetFn: (i) => i * 7 },
+        { key: "KABEL_TRAY", name: "PM Kabel Tray", intervalDays: 42, intervalLabel: "Per 6 Minggu", areas: PM_ALL_AREAS, color: "bg-violet-500/20 text-violet-200 border-violet-400/40", offsetFn: (i) => (i * 3 + 2) % 42 },
+        { key: "CAP_BANK", name: "PM Capacitor Bank", intervalDays: 28, intervalLabel: "Per 4 Minggu", areas: PM_TRAFO_CAP_AREAS, color: "bg-rose-500/20 text-rose-200 border-rose-400/40", offsetFn: (i) => i * 7 + 6 }
+      ];
+
+      function generatePmSchedule2027() {
+        const list = [];
+        const start = new Date(Date.UTC(2027, 0, 1));
+        for (let dayIdx = 0; dayIdx < 365; dayIdx++) {
+          const dt = new Date(start.getTime() + dayIdx * 86400000);
+          const iso = dt.toISOString().slice(0, 10);
+          for (const rule of PM_RULES) {
+            for (let i = 0; i < rule.areas.length; i++) {
+              if (dayIdx % rule.intervalDays === rule.offsetFn(i)) {
+                const area = rule.areas[i];
+                list.push({
+                  id: `PM-${iso}-${rule.key}-${area}`,
+                  date: iso,
+                  dayIdx,
+                  category: rule.name,
+                  categoryKey: rule.key,
+                  intervalDays: rule.intervalDays,
+                  intervalLabel: rule.intervalLabel,
+                  color: rule.color,
+                  area
+                });
+              }
+            }
+          }
+        }
+        return list;
+      }
+
+      const PM_SCHEDULE_2027 = generatePmSchedule2027();
+      let pmViewMode = "daily";
+      let activePmDocId = null;
+      let pendingNativeSlot = null;
+      let pmAlarmTimer = null;
+      let pmSnoozeUntil = 0;
+
+      function ensurePmState() {
+        if (!state.pmExecutions || typeof state.pmExecutions !== "object") state.pmExecutions = {};
+        if (!state.pmAlarm || typeof state.pmAlarm !== "object") {
+          state.pmAlarm = { enabled: true, time: "07:30", sound: true, lastTriggeredDate: "" };
+        }
+      }
+
+      function getActivePmDateIso() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, "0");
+        const d = String(now.getDate()).padStart(2, "0");
+        const todayIso = `${y}-${m}-${d}`;
+        if (todayIso >= "2027-01-01" && todayIso <= "2027-12-31") return todayIso;
+        const inp = document.getElementById("pmFilterDate");
+        return (inp && inp.value >= "2027-01-01" && inp.value <= "2027-12-31") ? inp.value : "2027-01-01";
+      }
+
+      function formatIndoDate(iso) {
+        const days = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+        const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+        const [y, m, d] = iso.split("-").map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d));
+        return `${days[dt.getUTCDay()]}, ${String(d).padStart(2, "0")} ${months[m - 1]} ${y}`;
+      }
+
+      function getOrInitPmExec(pmId) {
+        ensurePmState();
+        if (!state.pmExecutions[pmId]) {
+          state.pmExecutions[pmId] = {
+            status: "TERJADWAL",
+            technician: currentUser ? currentUser.name : "",
+            notes: "",
+            updatedAt: "",
+            slots: Array.from({ length: 30 }, (_, idx) => ({
+              col: idx + 1,
+              label: `Kolom ${String(idx + 1).padStart(2, "0")}`,
+              beforePhoto: "",
+              afterPhoto: "",
+              condition: "Normal",
+              note: ""
+            }))
+          };
+        } else {
+          const ex = state.pmExecutions[pmId];
+          if (!Array.isArray(ex.slots) || ex.slots.length < 30) {
+            const existing = Array.isArray(ex.slots) ? ex.slots : [];
+            ex.slots = Array.from({ length: 30 }, (_, idx) => existing[idx] || {
+              col: idx + 1,
+              label: `Kolom ${String(idx + 1).padStart(2, "0")}`,
+              beforePhoto: "",
+              afterPhoto: "",
+              condition: "Normal",
+              note: ""
+            });
+          }
+        }
+        return state.pmExecutions[pmId];
+      }
+
+      function countFilledSlots(exec) {
+        if (!exec || !Array.isArray(exec.slots)) return { any: 0, before: 0, after: 0, complete: 0 };
+        let any = 0, before = 0, after = 0, complete = 0;
+        for (const s of exec.slots) {
+          const hasB = Boolean(s && s.beforePhoto);
+          const hasA = Boolean(s && s.afterPhoto);
+          if (hasB) before++;
+          if (hasA) after++;
+          if (hasB || hasA) any++;
+          if (hasB && hasA) complete++;
+        }
+        return { any, before, after, complete };
+      }
+
+      function compressPmPhoto(dataUrl, cb) {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 560;
+          const scale = Math.min(1, maxW / img.width);
+          const c = document.createElement("canvas");
+          c.width = Math.round(img.width * scale);
+          c.height = Math.round(img.height * scale);
+          const ctx = c.getContext("2d");
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          cb(c.toDataURL("image/jpeg", 0.6));
+        };
+        img.onerror = () => cb(dataUrl);
+        img.src = dataUrl;
+      }
+
+      // --- Supabase Cloud Sync untuk pm_executions ---
+      async function pullPmFromSupabase(silent) {
+        const { valid } = getSupabaseCreds();
+        if (!valid) return;
+        try {
+          const rows = await sbRestRequest("pm_executions?select=*&limit=1000");
+          if (Array.isArray(rows)) {
+            ensurePmState();
+            rows.forEach(r => {
+              state.pmExecutions[r.pm_id] = {
+                status: r.status || "TERJADWAL",
+                technician: r.technician || "",
+                notes: r.notes || "",
+                updatedAt: r.updated_at || "",
+                slots: Array.isArray(r.slots) && r.slots.length === 30 ? r.slots : getOrInitPmExec(r.pm_id).slots
+              };
+            });
+            if (!silent) {
+              saveState();
+              renderPmView();
+            }
+          }
+        } catch (err) {
+          // Table pm_executions opsional bila belum dibuat; lokal tetap berjalan normal
+        }
+      }
+
+      async function pushPmToSupabase(pmItem, exec) {
+        const { valid } = getSupabaseCreds();
+        if (!valid || !pmItem || !exec) return;
+        try {
+          await sbRestRequest("pm_executions?on_conflict=pm_id", {
+            method: "POST",
+            headers: { "Prefer": "resolution=merge-duplicates,return=minimal" },
+            expectEmpty: true,
+            body: {
+              pm_id: pmItem.id,
+              schedule_date: pmItem.date,
+              category: pmItem.category,
+              area: pmItem.area,
+              status: exec.status,
+              technician: exec.technician || "",
+              notes: exec.notes || "",
+              slots: exec.slots,
+              updated_at: new Date().toISOString()
+            }
+          });
+        } catch (err) {
+          showToast(`PM tersimpan lokal, gagal sync Cloud (${err && err.message ? err.message : "cek tabel pm_executions"}).`, "error");
+        }
+      }
+
+      function renderPmView() {
+        ensurePmState();
+        const dateInput = document.getElementById("pmFilterDate");
+        if (!dateInput) return;
+        const activeIso = getActivePmDateIso();
+        if (!dateInput.value) dateInput.value = activeIso;
+
+        const todayTasks = PM_SCHEDULE_2027.filter(t => t.date === activeIso);
+        const pendingToday = todayTasks.filter(t => (state.pmExecutions[t.id]?.status || "TERJADWAL") !== "SELESAI").length;
+        const badgeEl = document.getElementById("badgePmToday");
+        if (badgeEl) badgeEl.textContent = String(pendingToday);
+
+        const doneCount = PM_SCHEDULE_2027.filter(t => state.pmExecutions[t.id]?.status === "SELESAI").length;
+        document.getElementById("pmKpiTotal").textContent = String(PM_SCHEDULE_2027.length);
+        document.getElementById("pmKpiToday").textContent = `${todayTasks.length} PM`;
+        document.getElementById("pmKpiTodayDate").textContent = formatIndoDate(activeIso);
+        document.getElementById("pmKpiDone").textContent = String(doneCount);
+        document.getElementById("pmKpiPct").textContent = `${((doneCount / PM_SCHEDULE_2027.length) * 100).toFixed(1)}% selesai`;
+
+        // Sync alarm controls UI
+        document.getElementById("pmAlarmEnabled").checked = Boolean(state.pmAlarm.enabled);
+        document.getElementById("pmAlarmTime").value = state.pmAlarm.time || "07:30";
+        document.getElementById("pmAlarmSound").checked = Boolean(state.pmAlarm.sound);
+        const pill = document.getElementById("pmAlarmStatusPill");
+        if (state.pmAlarm.enabled) {
+          pill.textContent = "AKTIF";
+          pill.className = "text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40";
+          document.getElementById("pmAlarmSummaryText").textContent = `Pengingat aktif tiap hari pukul ${state.pmAlarm.time || "07:30"} (${pendingToday} PM belum selesai pada ${formatIndoDate(activeIso)})`;
+        } else {
+          pill.textContent = "NONAKTIF";
+          pill.className = "text-[10px] px-1.5 py-0.5 rounded-full bg-slate-700 text-slate-300 border border-slate-600";
+          document.getElementById("pmAlarmSummaryText").textContent = "Alarm harian dimatikan";
+        }
+
+        // Filter tasks
+        const selMonth = document.getElementById("pmFilterMonth").value;
+        const selCat = document.getElementById("pmFilterCategory").value;
+        const selArea = document.getElementById("pmFilterArea").value;
+        const selStatus = document.getElementById("pmFilterStatus").value;
+        const selDate = dateInput.value || "2027-01-01";
+
+        let filtered = PM_SCHEDULE_2027.filter(item => {
+          if (pmViewMode === "daily" && item.date !== selDate) return false;
+          if (pmViewMode === "monthly") {
+            const targetMonth = selMonth === "ALL" ? selDate.slice(0, 7) : selMonth;
+            if (!item.date.startsWith(targetMonth)) return false;
+          } else if (pmViewMode === "yearly" && selMonth !== "ALL" && !item.date.startsWith(selMonth)) {
+            return false;
+          }
+          if (selCat !== "ALL" && item.category !== selCat) return false;
+          if (selArea !== "ALL" && item.area !== selArea) return false;
+          const st = state.pmExecutions[item.id]?.status || "TERJADWAL";
+          if (selStatus !== "ALL" && st !== selStatus) return false;
+          return true;
+        });
+
+        const titleMap = {
+          daily: `Jadwal PM Harian — ${formatIndoDate(selDate)}`,
+          monthly: `Jadwal PM Bulanan (${selMonth === "ALL" ? selDate.slice(0, 7) : selMonth})`,
+          yearly: "Jadwal PM Lengkap 1 Tahun (Jan – Des 2027)"
+        };
+        document.getElementById("pmListTitle").textContent = titleMap[pmViewMode] || "Jadwal PM";
+        document.getElementById("pmListCount").textContent = `${filtered.length} pekerjaan`;
+
+        const container = document.getElementById("pmScheduleList");
+        if (filtered.length === 0) {
+          container.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">Tidak ada jadwal PM yang cocok dengan filter saat ini.</div>`;
+          return;
+        }
+
+        container.innerHTML = filtered.map(item => {
+          const exec = state.pmExecutions[item.id];
+          const st = exec?.status || "TERJADWAL";
+          const counts = countFilledSlots(exec);
+          const stBadge = st === "SELESAI"
+            ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/40"
+            : st === "PROSES"
+              ? "bg-amber-500/20 text-amber-200 border-amber-400/40"
+              : "bg-slate-800 text-slate-300 border-slate-700";
+          return `
+            <div class="p-3.5 sm:px-4 hover:bg-slate-900/60 transition flex flex-wrap items-center justify-between gap-3">
+              <div class="space-y-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-xs font-mono font-bold text-slate-200">${formatIndoDate(item.date)}</span>
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full border ${item.color}">${escapeHtml(item.category)}</span>
+                  <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-slate-800 text-cyan-200 border border-slate-700">Area ${escapeHtml(item.area)}</span>
+                  <span class="text-[10px] text-slate-400 font-semibold">${escapeHtml(item.intervalLabel)}</span>
+                </div>
+                <div class="text-[11px] text-slate-400 flex flex-wrap items-center gap-3">
+                  <span>Foto Dokumentasi: <strong class="text-cyan-300">${counts.any}/30 Kolom</strong> (Before: ${counts.before} · After: ${counts.after})</span>
+                  ${exec && exec.technician ? `<span>Teknisi: <strong class="text-slate-200">${escapeHtml(exec.technician)}</strong></span>` : ""}
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-extrabold px-2.5 py-1 rounded-full border ${stBadge}">${st}</span>
+                <button type="button" data-open-pm="${item.id}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 text-xs font-bold transition">
+                  <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                  <span>Eksekusi &amp; 30 Kolom</span>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        container.querySelectorAll("[data-open-pm]").forEach(btn => {
+          btn.addEventListener("click", () => openPmDocModal(btn.getAttribute("data-open-pm")));
+        });
+      }
+
+      // --- Modal Dokumentasi 30 Kolom Before & After ---
+      function openPmDocModal(pmId) {
+        const item = PM_SCHEDULE_2027.find(t => t.id === pmId);
+        if (!item) return;
+        activePmDocId = pmId;
+        const exec = getOrInitPmExec(pmId);
+        document.getElementById("pmDocCatBadge").textContent = `${item.category} (${item.intervalLabel})`;
+        document.getElementById("pmDocAreaBadge").textContent = `Area ${item.area}`;
+        document.getElementById("pmDocDateLabel").textContent = formatIndoDate(item.date);
+        document.getElementById("pmDocTitle").textContent = `Eksekusi ${item.category} — ${item.area} (Template 30 Kolom Before & After)`;
+        document.getElementById("pmDocStatus").value = exec.status || "TERJADWAL";
+        document.getElementById("pmDocTechnician").value = exec.technician || (currentUser ? currentUser.name : "");
+        document.getElementById("pmDocNotes").value = exec.notes || "";
+        document.getElementById("pmDocSlotFilter").value = "ALL";
+        renderPmDocSlots();
+        document.getElementById("pmDocModalOverlay").classList.remove("hidden");
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function closePmDocModal() {
+        document.getElementById("pmDocModalOverlay").classList.add("hidden");
+        activePmDocId = null;
+      }
+
+      function renderPmDocSlots() {
+        if (!activePmDocId) return;
+        const exec = getOrInitPmExec(activePmDocId);
+        const counts = countFilledSlots(exec);
+        document.getElementById("pmDocProgressText").textContent = `Terisi: ${counts.any} / 30 Kolom (Before: ${counts.before} · After: ${counts.after} · Lengkap: ${counts.complete})`;
+        document.getElementById("pmDocProgressBar").style.width = `${Math.round((counts.any / 30) * 100)}%`;
+
+        const filterMode = document.getElementById("pmDocSlotFilter").value;
+        const grid = document.getElementById("pmDocSlotsGrid");
+        const slots = exec.slots.filter(s => {
+          const filled = Boolean(s.beforePhoto || s.afterPhoto);
+          if (filterMode === "FILLED") return filled;
+          if (filterMode === "EMPTY") return !filled;
+          return true;
+        });
+
+        grid.innerHTML = slots.map(s => {
+          const idx = s.col - 1;
+          return `
+            <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-3 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">#${String(s.col).padStart(2, "0")}</span>
+                <input type="text" data-slot-label="${idx}" value="${escapeHtml(s.label)}" class="cyber-input flex-1 rounded-lg px-2 py-1 text-xs font-semibold" placeholder="Nama Panel / Titik Cek..." />
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <!-- BEFORE -->
+                <div class="rounded-lg bg-slate-950/90 border border-slate-800 p-2 space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-bold text-amber-300 uppercase">Sebelum</span>
+                    ${s.beforePhoto ? `<button type="button" data-del-photo="${idx}:before" class="text-[10px] text-rose-400 hover:underline">Hapus</button>` : ""}
+                  </div>
+                  ${s.beforePhoto
+                    ? `<img src="${s.beforePhoto}" alt="Before ${s.col}" class="w-full h-24 object-cover rounded-md border border-slate-700" />`
+                    : `<div class="w-full h-24 rounded-md border border-dashed border-slate-700 flex items-center justify-center text-[10px] text-slate-500">Belum ada foto</div>`
+                  }
+                  <div class="grid grid-cols-2 gap-1">
+                    <button type="button" data-live-cam="${idx}:before" class="px-1.5 py-1 rounded-md bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-[10px] font-bold text-cyan-200">Kamera</button>
+                    <button type="button" data-file-cam="${idx}:before" class="px-1.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-slate-200">Galeri</button>
+                  </div>
+                </div>
+
+                <!-- AFTER -->
+                <div class="rounded-lg bg-slate-950/90 border border-slate-800 p-2 space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-bold text-emerald-300 uppercase">Sesudah</span>
+                    ${s.afterPhoto ? `<button type="button" data-del-photo="${idx}:after" class="text-[10px] text-rose-400 hover:underline">Hapus</button>` : ""}
+                  </div>
+                  ${s.afterPhoto
+                    ? `<img src="${s.afterPhoto}" alt="After ${s.col}" class="w-full h-24 object-cover rounded-md border border-slate-700" />`
+                    : `<div class="w-full h-24 rounded-md border border-dashed border-slate-700 flex items-center justify-center text-[10px] text-slate-500">Belum ada foto</div>`
+                  }
+                  <div class="grid grid-cols-2 gap-1">
+                    <button type="button" data-live-cam="${idx}:after" class="px-1.5 py-1 rounded-md bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-[10px] font-bold text-emerald-200">Kamera</button>
+                    <button type="button" data-file-cam="${idx}:after" class="px-1.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-slate-200">Galeri</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-12 gap-1.5">
+                <select data-slot-cond="${idx}" class="col-span-5 cyber-input rounded-lg px-2 py-1 text-[11px]">
+                  <option value="Normal" ${s.condition === "Normal" ? "selected" : ""}>Normal</option>
+                  <option value="Diperbaiki" ${s.condition === "Diperbaiki" ? "selected" : ""}>Diperbaiki</option>
+                  <option value="Temuan" ${s.condition === "Temuan" ? "selected" : ""}>Temuan</option>
+                </select>
+                <input type="text" data-slot-note="${idx}" value="${escapeHtml(s.note || "")}" class="col-span-7 cyber-input rounded-lg px-2 py-1 text-[11px]" placeholder="Catatan singkat..." />
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        grid.querySelectorAll("[data-slot-label]").forEach(el => {
+          el.addEventListener("change", () => {
+            exec.slots[Number(el.getAttribute("data-slot-label"))].label = el.value.trim() || `Kolom ${Number(el.getAttribute("data-slot-label")) + 1}`;
+          });
+        });
+        grid.querySelectorAll("[data-slot-cond]").forEach(el => {
+          el.addEventListener("change", () => {
+            exec.slots[Number(el.getAttribute("data-slot-cond"))].condition = el.value;
+          });
+        });
+        grid.querySelectorAll("[data-slot-note]").forEach(el => {
+          el.addEventListener("change", () => {
+            exec.slots[Number(el.getAttribute("data-slot-note"))].note = el.value.trim();
+          });
+        });
+        grid.querySelectorAll("[data-del-photo]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const [idxStr, side] = btn.getAttribute("data-del-photo").split(":");
+            const slot = exec.slots[Number(idxStr)];
+            if (side === "before") slot.beforePhoto = "";
+            else slot.afterPhoto = "";
+            renderPmDocSlots();
+          });
+        });
+        grid.querySelectorAll("[data-live-cam]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const [idxStr, side] = btn.getAttribute("data-live-cam").split(":");
+            const idx = Number(idxStr);
+            const sideLabel = side === "before" ? "SEBELUM" : "SESUDAH";
+            openDirectCamera(`PM Kolom #${String(idx + 1).padStart(2, "0")} — ${sideLabel}`, (dataUrl) => {
+              compressPmPhoto(dataUrl, (smallUrl) => {
+                if (side === "before") exec.slots[idx].beforePhoto = smallUrl;
+                else exec.slots[idx].afterPhoto = smallUrl;
+                if (exec.status === "TERJADWAL") {
+                  exec.status = "PROSES";
+                  document.getElementById("pmDocStatus").value = "PROSES";
+                }
+                renderPmDocSlots();
+              });
+            });
+          });
+        });
+        grid.querySelectorAll("[data-file-cam]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const [idxStr, side] = btn.getAttribute("data-file-cam").split(":");
+            pendingNativeSlot = { idx: Number(idxStr), side };
+            const inp = document.getElementById("pmSlotNativeCamInput");
+            inp.value = "";
+            inp.click();
+          });
+        });
+      }
+
+      document.getElementById("pmSlotNativeCamInput").addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file || !pendingNativeSlot || !activePmDocId) return;
+        const exec = getOrInitPmExec(activePmDocId);
+        const { idx, side } = pendingNativeSlot;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          compressPmPhoto(ev.target.result, (smallUrl) => {
+            if (side === "before") exec.slots[idx].beforePhoto = smallUrl;
+            else exec.slots[idx].afterPhoto = smallUrl;
+            if (exec.status === "TERJADWAL") {
+              exec.status = "PROSES";
+              document.getElementById("pmDocStatus").value = "PROSES";
+            }
+            renderPmDocSlots();
+            showToast(`Foto ${side === "before" ? "Sebelum" : "Sesudah"} Kolom #${idx + 1} tersimpan.`);
+          });
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById("pmDocSlotFilter").addEventListener("change", renderPmDocSlots);
+      document.getElementById("btnClosePmDoc").addEventListener("click", closePmDocModal);
+      document.getElementById("btnPmDocSave").addEventListener("click", async () => {
+        if (!activePmDocId) return;
+        const item = PM_SCHEDULE_2027.find(t => t.id === activePmDocId);
+        const exec = getOrInitPmExec(activePmDocId);
+        exec.status = document.getElementById("pmDocStatus").value;
+        exec.technician = document.getElementById("pmDocTechnician").value.trim() || (currentUser ? currentUser.name : "");
+        exec.notes = document.getElementById("pmDocNotes").value.trim();
+        exec.updatedAt = new Date().toISOString();
+        saveState();
+        renderPmView();
+        await pushPmToSupabase(item, exec);
+        showToast(`Data PM ${item.category} (${item.area}) tersimpan & disinkronkan!`);
+        closePmDocModal();
+      });
+
+      document.getElementById("btnPmDocExportCsv").addEventListener("click", () => {
+        if (!activePmDocId) return;
+        const item = PM_SCHEDULE_2027.find(t => t.id === activePmDocId);
+        const exec = getOrInitPmExec(activePmDocId);
+        const rows = [["Kolom", "Label Titik Cek", "Foto Sebelum", "Foto Sesudah", "Kondisi", "Catatan"]];
+        exec.slots.forEach(s => {
+          rows.push([
+            `Kolom ${String(s.col).padStart(2, "0")}`,
+            s.label,
+            s.beforePhoto ? "ADA" : "BELUM",
+            s.afterPhoto ? "ADA" : "BELUM",
+            s.condition || "Normal",
+            s.note || ""
+          ]);
+        });
+        const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+        const filename = `PM_30Kolom_${item.date}_${item.categoryKey}_${item.area}.csv`;
+        if (window.AndroidNative && typeof window.AndroidNative.saveAndOpenFile === "function") {
+          window.AndroidNative.saveAndOpenFile(filename, "text/csv", btoa(unescape(encodeURIComponent(csv))));
+        } else {
+          const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = filename;
+          a.click();
+        }
+        showToast(`Export ${filename} berhasil.`);
+      });
+
+      // --- Alarm / Pengingat PM Harian ---
+      function playPmAlarmChime() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const notes = [880, 1174.66, 880, 1174.66, 1318.51];
+          notes.forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.22);
+            gain.gain.exponentialRampToValueAtTime(0.22, ctx.currentTime + i * 0.22 + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.22 + 0.19);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + i * 0.22);
+            osc.stop(ctx.currentTime + i * 0.22 + 0.2);
+          });
+        } catch (e) {}
+        try { if (navigator.vibrate) navigator.vibrate([250, 120, 250, 120, 350]); } catch (e) {}
+      }
+
+      function triggerPmDailyAlarm(isManualTest) {
+        ensurePmState();
+        const iso = getActivePmDateIso();
+        const tasks = PM_SCHEDULE_2027.filter(t => t.date === iso);
+        const pending = tasks.filter(t => (state.pmExecutions[t.id]?.status || "TERJADWAL") !== "SELESAI");
+        const listToShow = pending.length > 0 ? pending : tasks;
+        if (!isManualTest && pending.length === 0) return;
+
+        if (state.pmAlarm.sound || isManualTest) playPmAlarmChime();
+
+        document.getElementById("pmAlarmModalDate").textContent = `${formatIndoDate(iso)} (${listToShow.length} Tugas PM)`;
+        document.getElementById("pmAlarmTaskList").innerHTML = listToShow.map(t => {
+          const st = state.pmExecutions[t.id]?.status || "TERJADWAL";
+          return `
+            <div class="rounded-xl bg-slate-900/90 border border-slate-800 px-3.5 py-2.5 flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold text-white">${escapeHtml(t.category)} — <span class="text-cyan-300">Area ${escapeHtml(t.area)}</span></div>
+                <div class="text-[11px] text-slate-400">Siklus ${escapeHtml(t.intervalLabel)} · Status: ${st}</div>
+              </div>
+              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${t.color}">${st}</span>
+            </div>
+          `;
+        }).join("");
+        document.getElementById("pmAlarmModalOverlay").classList.remove("hidden");
+        if (window.lucide) lucide.createIcons();
+
+        if ("Notification" in window && Notification.permission === "granted") {
+          try {
+            new Notification(`Alarm PM Listrik (${formatIndoDate(iso)})`, {
+              body: listToShow.map(t => `${t.category} (${t.area})`).join(", ")
+            });
+          } catch (e) {}
+        }
+      }
+
+      function closePmAlarmModal() {
+        document.getElementById("pmAlarmModalOverlay").classList.add("hidden");
+      }
+
+      function startPmAlarmWatcher() {
+        if (pmAlarmTimer) clearInterval(pmAlarmTimer);
+        pmAlarmTimer = setInterval(() => {
+          ensurePmState();
+          if (!state.pmAlarm.enabled || !currentUser) return;
+          const now = new Date();
+          if (pmSnoozeUntil && Date.now() >= pmSnoozeUntil) {
+            pmSnoozeUntil = 0;
+            triggerPmDailyAlarm(false);
+            return;
+          }
+          const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+          const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+          if (hhmm === (state.pmAlarm.time || "07:30") && state.pmAlarm.lastTriggeredDate !== todayKey) {
+            state.pmAlarm.lastTriggeredDate = todayKey;
+            saveState();
+            triggerPmDailyAlarm(false);
+          }
+        }, 25000);
+      }
+
+      // Bind PM Controls & Events
+      document.querySelectorAll(".pm-mode-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          pmViewMode = btn.getAttribute("data-pm-mode");
+          document.querySelectorAll(".pm-mode-btn").forEach(b => {
+            const active = b.getAttribute("data-pm-mode") === pmViewMode;
+            b.className = active
+              ? "pm-mode-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition bg-cyan-500/20 text-cyan-200 border-cyan-400/50"
+              : "pm-mode-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition bg-slate-900 text-slate-300 border-slate-700";
+          });
+          renderPmView();
+        });
+      });
+
+      ["pmFilterDate", "pmFilterMonth", "pmFilterCategory", "pmFilterArea", "pmFilterStatus"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener("change", renderPmView);
+      });
+
+      function shiftPmDate(deltaDays) {
+        const inp = document.getElementById("pmFilterDate");
+        const cur = new Date((inp.value || "2027-01-01") + "T00:00:00Z");
+        cur.setUTCDate(cur.getUTCDate() + deltaDays);
+        const iso = cur.toISOString().slice(0, 10);
+        if (iso >= "2027-01-01" && iso <= "2027-12-31") {
+          inp.value = iso;
+          pmViewMode = "daily";
+          renderPmView();
+        }
+      }
+      document.getElementById("btnPmPrevDay").addEventListener("click", () => shiftPmDate(-1));
+      document.getElementById("btnPmNextDay").addEventListener("click", () => shiftPmDate(1));
+
+      ["pmAlarmEnabled", "pmAlarmTime", "pmAlarmSound"].forEach(id => {
+        document.getElementById(id).addEventListener("change", () => {
+          ensurePmState();
+          state.pmAlarm.enabled = document.getElementById("pmAlarmEnabled").checked;
+          state.pmAlarm.time = document.getElementById("pmAlarmTime").value || "07:30";
+          state.pmAlarm.sound = document.getElementById("pmAlarmSound").checked;
+          saveState();
+          renderPmView();
+          showToast(`Pengaturan Alarm PM Harian disimpan (${state.pmAlarm.enabled ? state.pmAlarm.time : "Nonaktif"}).`);
+        });
+      });
+
+      document.getElementById("btnPmReqNotif").addEventListener("click", async () => {
+        if (!("Notification" in window)) {
+          showToast("Browser ini menggunakan alarm suara & popup dalam aplikasi.", "error");
+          return;
+        }
+        const perm = await Notification.requestPermission();
+        showToast(perm === "granted" ? "Izin notifikasi HP aktif!" : "Izin notifikasi ditolak; alarm tetap aktif di dalam aplikasi.");
+      });
+
+      document.getElementById("btnPmTestAlarm").addEventListener("click", () => triggerPmDailyAlarm(true));
+      document.getElementById("btnPmAlarmClose").addEventListener("click", closePmAlarmModal);
+      document.getElementById("btnPmAlarmSnooze").addEventListener("click", () => {
+        pmSnoozeUntil = Date.now() + 10 * 60 * 1000;
+        closePmAlarmModal();
+        showToast("Alarm PM ditunda 10 menit.");
+      });
+      document.getElementById("btnPmAlarmOpenTab").addEventListener("click", () => {
+        closePmAlarmModal();
+        switchTab("pm");
+      });
+
+      document.getElementById("btnPmExportCsv").addEventListener("click", () => {
+        ensurePmState();
+        const rows = [["Tanggal", "Hari", "Kategori PM", "Area", "Siklus", "Status", "Teknisi", "Kolom Foto Terisi", "Catatan"]];
+        PM_SCHEDULE_2027.forEach(item => {
+          const ex = state.pmExecutions[item.id];
+          const counts = countFilledSlots(ex);
+          rows.push([
+            item.date,
+            formatIndoDate(item.date).split(",")[0],
+            item.category,
+            item.area,
+            item.intervalLabel,
+            ex?.status || "TERJADWAL",
+            ex?.technician || "",
+            `${counts.any}/30`,
+            ex?.notes || ""
+          ]);
+        });
+        const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+        const filename = "Jadwal_PM_Listrik_2027_e-electricsmart.csv";
+        if (window.AndroidNative && typeof window.AndroidNative.saveAndOpenFile === "function") {
+          window.AndroidNative.saveAndOpenFile(filename, "text/csv", btoa(unescape(encodeURIComponent(csv))));
+        } else {
+          const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = filename;
+          a.click();
+        }
+        showToast("Jadwal PM 2027 (CSV) berhasil diekspor.");
+      });
+
+      startPmAlarmWatcher();
+
       initSupabaseClient();
       updateAuthUi();
     })();
