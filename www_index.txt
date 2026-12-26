@@ -886,7 +886,7 @@
   </div>
 
   <!-- LIVE CAMERA MODAL OVERLAY -->
-  <div id="cameraOverlay" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-3">
+  <div id="cameraOverlay" class="hidden fixed inset-0 z-[70] bg-black/90 backdrop-blur-md flex items-center justify-center p-3">
     <div class="cyber-card rounded-2xl max-w-lg w-full overflow-hidden">
       <div class="bg-slate-950 border-b border-cyan-500/25 px-4 py-3 flex items-center justify-between">
         <div class="flex items-center gap-2 text-cyan-200 font-bold text-sm">
@@ -4068,27 +4068,10 @@
         grid.querySelectorAll("[data-live-cam]").forEach(btn => {
           btn.addEventListener("click", () => {
             const [idxStr, side] = btn.getAttribute("data-live-cam").split(":");
-            const idx = Number(idxStr);
-            const sideLabel = side === "before" ? "SEBELUM" : "SESUDAH";
-            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-              openDirectCamera(`PM Kolom #${String(idx + 1).padStart(2, "0")} — ${sideLabel}`, (dataUrl) => {
-                compressPmPhoto(dataUrl, { side, col: idx + 1, title: pmTitleTag }, (smallUrl) => {
-                  if (side === "before") exec.slots[idx].beforePhoto = smallUrl;
-                  else exec.slots[idx].afterPhoto = smallUrl;
-                  if (exec.status === "TERJADWAL") {
-                    exec.status = "PROSES";
-                    document.getElementById("pmDocStatus").value = "PROSES";
-                  }
-                  renderPmDocSlots();
-                });
-              }, { skipDefaultStamp: true });
-            } else {
-              // Fallback kamera native HP (capture="environment") jika WebRTC tidak tersedia
-              pendingNativeSlot = { idx, side };
-              const camInp = document.getElementById("pmSlotDirectCamInput");
-              camInp.value = "";
-              camInp.click();
-            }
+            pendingNativeSlot = { idx: Number(idxStr), side };
+            const camInp = document.getElementById("pmSlotDirectCamInput");
+            camInp.value = "";
+            camInp.click();
           });
         });
         grid.querySelectorAll("[data-file-cam]").forEach(btn => {
