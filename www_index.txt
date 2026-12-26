@@ -14,7 +14,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -963,6 +963,55 @@
       });
 
       // ==================== SUPABASE CLOUD SYNC ====================
+      let sbPollTimer = null;
+      let sbSyncInFlight = false;
+      let sbAutoListenersBound = false;
+
+      function getSupabaseCreds() {
+        ensureConfigs();
+        const url = (state.cloudConfig.supabaseUrl || "").trim().replace(/\/+$/, "");
+        const key = (state.cloudConfig.supabaseAnonKey || "").trim();
+        return { url, key, valid: Boolean(url && key && url.startsWith("https://")) };
+      }
+
+      function buildSupabaseHeaders(key, extra = {}) {
+        const headers = {
+          "apikey": key,
+          "Content-Type": "application/json",
+          ...extra
+        };
+        // Supabase publishable keys (sb_publishable_*) MUST NOT be sent in Authorization: Bearer (causes HTTP 401).
+        // Only attach Authorization: Bearer for legacy JWT anon keys starting with eyJ.
+        if (key && key.startsWith("eyJ")) {
+          headers["Authorization"] = "Bearer " + key;
+        }
+        return headers;
+      }
+
+      async function sbRestRequest(path, options = {}) {
+        const { url, key, valid } = getSupabaseCreds();
+        if (!valid) throw new Error("Konfigurasi URL/Key Supabase belum lengkap.");
+        const res = await fetch(`${url}/rest/v1/${path}`, {
+          method: options.method || "GET",
+          headers: buildSupabaseHeaders(key, options.headers || {}),
+          body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+          cache: "no-store"
+        });
+        if (!res.ok) {
+          let detail = `HTTP ${res.status}`;
+          try {
+            const errJson = await res.json();
+            if (errJson && (errJson.message || errJson.hint || errJson.error)) {
+              detail = `${res.status}: ${errJson.message || errJson.error}${errJson.hint ? " (" + errJson.hint + ")" : ""}`;
+            }
+          } catch (_) {}
+          throw new Error(detail);
+        }
+        if (res.status === 204 || options.expectEmpty) return null;
+        const txt = await res.text();
+        return txt ? JSON.parse(txt) : null;
+      }
+
       function updateCloudBadge(connected, label) {
         const badge = document.getElementById("cloudStatusBadge");
         const syncBtn = document.getElementById("btnSyncNow");
@@ -979,44 +1028,58 @@
       }
 
       function initSupabaseClient() {
-        ensureConfigs();
-        const url = (state.cloudConfig.supabaseUrl || "").trim();
-        const key = (state.cloudConfig.supabaseAnonKey || "").trim();
+        const { url, key, valid } = getSupabaseCreds();
         if (sbChannel && sbClient) {
           try { sbClient.removeChannel(sbChannel); } catch (e) {}
           sbChannel = null;
         }
+        if (sbPollTimer) {
+          clearInterval(sbPollTimer);
+          sbPollTimer = null;
+        }
         sbClient = null;
-        if (!url || !key || !url.startsWith("https://") || typeof window.supabase === "undefined") {
+        if (!valid) {
           updateCloudBadge(false, "Mode Lokal Aktif");
           return false;
         }
+        updateCloudBadge(true, "Cloud Live (Supabase)");
         try {
-          sbClient = window.supabase.createClient(url, key);
-          updateCloudBadge(true, "Cloud Live (Supabase)");
-          sbChannel = sbClient
-            .channel("e-electricsmart-live")
-            .on("postgres_changes", { event: "*", schema: "public", table: "work_orders" }, () => {
-              pullFromSupabase(true);
-            })
-            .subscribe();
-          pullFromSupabase(false);
-          return true;
+          if (typeof window.supabase !== "undefined" && typeof window.supabase.createClient === "function") {
+            sbClient = window.supabase.createClient(url, key);
+            sbChannel = sbClient
+              .channel("e-electricsmart-live")
+              .on("postgres_changes", { event: "*", schema: "public", table: "work_orders" }, () => {
+                pullFromSupabase(true);
+              })
+              .on("postgres_changes", { event: "*", schema: "public", table: "staff_members" }, () => {
+                pullFromSupabase(true);
+              })
+              .subscribe();
+          }
         } catch (err) {
-          updateCloudBadge(false, "Gagal Koneksi Cloud");
-          return false;
+          // Realtime WebSocket optional; native REST sync remains active
         }
+        sbPollTimer = setInterval(() => {
+          if (document.visibilityState === "visible") pullFromSupabase(true);
+        }, 12000);
+        if (!sbAutoListenersBound) {
+          sbAutoListenersBound = true;
+          document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "visible") pullFromSupabase(true);
+          });
+          window.addEventListener("focus", () => pullFromSupabase(true));
+          window.addEventListener("online", () => pullFromSupabase(true));
+        }
+        pullFromSupabase(false);
+        return true;
       }
 
       async function pullFromSupabase(silent) {
-        if (!sbClient) return;
+        const { valid } = getSupabaseCreds();
+        if (!valid || sbSyncInFlight) return;
+        sbSyncInFlight = true;
         try {
-          const { data: wos, error } = await sbClient
-            .from("work_orders")
-            .select("*")
-            .order("created_at", { ascending: false })
-            .limit(200);
-          if (error) throw error;
+          const wos = await sbRestRequest("work_orders?select=*&order=created_at.desc&limit=200");
           if (Array.isArray(wos)) {
             state.workOrders = wos.map(r => ({
               id: r.wo_number,
@@ -1045,7 +1108,7 @@
               timeline: Array.isArray(r.timeline) ? r.timeline : []
             }));
           }
-          const { data: stf } = await sbClient.from("staff_members").select("*");
+          const stf = await sbRestRequest("staff_members?select=*&order=id.asc");
           if (Array.isArray(stf) && stf.length > 0) {
             state.staff = stf.map(s => ({
               id: s.id,
@@ -1061,68 +1124,96 @@
           }
           saveState();
           renderAll();
+          updateCloudBadge(true, "Cloud Live (Supabase)");
           if (!silent) showToast("Data berhasil disinkronkan dari Supabase Cloud.");
         } catch (err) {
-          if (!silent) showToast("Sinkronisasi Cloud gagal: periksa URL/Key & tabel SQL.", "error");
+          updateCloudBadge(false, "Gagal Sync Cloud");
+          if (!silent) showToast(`Sinkronisasi Cloud gagal (${err && err.message ? err.message : "cek koneksi/key"}).`, "error");
+        } finally {
+          sbSyncInFlight = false;
         }
       }
 
       async function pushWoToSupabase(wo) {
-        if (!sbClient || !wo) return;
+        const { valid } = getSupabaseCreds();
+        if (!valid || !wo) return;
         try {
-          await sbClient.from("work_orders").upsert({
-            wo_number: wo.id,
-            notif_no: wo.notifNo || "",
-            created_label: wo.createdAt,
-            reporter: wo.reporter,
-            area: wo.area,
-            equipment: wo.equipment,
-            category: wo.category,
-            priority: wo.priority,
-            description: wo.description,
-            status: wo.status,
-            before_photo: wo.beforePhoto,
-            after_photo: wo.afterPhoto,
-            officer_id: wo.officerId,
-            officer_note: wo.officerNote,
-            foreman_id: wo.foremanId,
-            foreman_note: wo.foremanNote,
-            sla_target: wo.slaTarget,
-            lototo_checked: wo.lototoChecked,
-            teknisi_id: wo.teknisiId,
-            teknisi_findings: wo.teknisiFindings,
-            spare_parts: wo.spareParts,
-            wa_sent: wo.waSent,
-            ratings: wo.ratings,
-            timeline: wo.timeline
-          }, { onConflict: "wo_number" });
+          await sbRestRequest("work_orders?on_conflict=wo_number", {
+            method: "POST",
+            headers: { "Prefer": "resolution=merge-duplicates,return=minimal" },
+            expectEmpty: true,
+            body: {
+              wo_number: wo.id,
+              notif_no: wo.notifNo || "",
+              created_label: wo.createdAt,
+              reporter: wo.reporter,
+              area: wo.area,
+              equipment: wo.equipment,
+              category: wo.category,
+              priority: wo.priority,
+              description: wo.description,
+              status: wo.status,
+              before_photo: wo.beforePhoto,
+              after_photo: wo.afterPhoto,
+              officer_id: wo.officerId,
+              officer_note: wo.officerNote,
+              foreman_id: wo.foremanId,
+              foreman_note: wo.foremanNote,
+              sla_target: wo.slaTarget,
+              lototo_checked: wo.lototoChecked,
+              teknisi_id: wo.teknisiId,
+              teknisi_findings: wo.teknisiFindings,
+              spare_parts: wo.spareParts,
+              wa_sent: wo.waSent,
+              ratings: wo.ratings,
+              timeline: wo.timeline,
+              updated_at: new Date().toISOString()
+            }
+          });
+          updateCloudBadge(true, "Cloud Live (Supabase)");
         } catch (err) {
-          showToast("Gagal menyimpan WO ke Supabase Cloud (tersimpan lokal).", "error");
+          updateCloudBadge(false, "Gagal Sync Cloud");
+          showToast(`Gagal menyimpan WO ke Supabase Cloud (${err && err.message ? err.message : "cek koneksi"}).`, "error");
         }
       }
 
       async function pushStaffToSupabase(staffMember) {
-        if (!sbClient || !staffMember) return;
+        const { valid } = getSupabaseCreds();
+        if (!valid || !staffMember) return;
         try {
-          await sbClient.from("staff_members").upsert({
-            id: staffMember.id,
-            name: staffMember.name,
-            role: staffMember.role,
-            area: staffMember.area,
-            username: staffMember.username,
-            access_pin: staffMember.pin,
-            ratings: staffMember.ratings,
-            completed_count: staffMember.completedCount,
-            avg_response_min: staffMember.avgResponseMin
-          }, { onConflict: "id" });
-        } catch (err) {}
+          await sbRestRequest("staff_members?on_conflict=id", {
+            method: "POST",
+            headers: { "Prefer": "resolution=merge-duplicates,return=minimal" },
+            expectEmpty: true,
+            body: {
+              id: staffMember.id,
+              name: staffMember.name,
+              role: staffMember.role,
+              area: staffMember.area,
+              username: staffMember.username,
+              access_pin: staffMember.pin,
+              ratings: staffMember.ratings,
+              completed_count: staffMember.completedCount,
+              avg_response_min: staffMember.avgResponseMin,
+              updated_at: new Date().toISOString()
+            }
+          });
+        } catch (err) {
+          showToast(`Gagal sinkron personel ke Cloud (${err && err.message ? err.message : "error"}).`, "error");
+        }
       }
 
       async function deleteStaffFromSupabase(staffId) {
-        if (!sbClient || !staffId) return;
+        const { valid } = getSupabaseCreds();
+        if (!valid || !staffId) return;
         try {
-          await sbClient.from("staff_members").delete().eq("id", staffId);
-        } catch (err) {}
+          await sbRestRequest(`staff_members?id=eq.${encodeURIComponent(staffId)}`, {
+            method: "DELETE",
+            expectEmpty: true
+          });
+        } catch (err) {
+          showToast(`Gagal menghapus personel di Cloud (${err && err.message ? err.message : "error"}).`, "error");
+        }
       }
 
       async function dispatchLiveWaGroup(woId, message, media = {}) {
@@ -3095,10 +3186,15 @@
 
       document.getElementById("createWoForm").addEventListener("submit", e => {
         e.preventDefault();
-        const seq = String(state.workOrders.length + 1).padStart(4, "0");
+        const maxSeq = state.workOrders.reduce((mx, w) => {
+          const m = String(w.id || "").match(/WO-ESM-\d{4}-(\d{4})/);
+          return m ? Math.max(mx, parseInt(m[1], 10)) : mx;
+        }, state.workOrders.length);
+        const seq = String(maxSeq + 1).padStart(4, "0");
+        const uniq = Math.random().toString(36).slice(2, 4).toUpperCase();
         const yr = new Date().getFullYear();
         const newWo = {
-          id: `WO-ESM-${yr}-${seq}`,
+          id: `WO-ESM-${yr}-${seq}-${uniq}`,
           notifNo: document.getElementById("inpNotifNo").value.trim(),
           createdAt: nowLabel(),
           reporter: document.getElementById("inpReporter").value.trim(),
