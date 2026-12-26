@@ -73,8 +73,33 @@
       <div class="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-cyan-400 via-emerald-400 to-amber-400"></div>
 
       <div class="flex flex-col items-center text-center mb-6">
-        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-400 via-emerald-400 to-teal-600 flex items-center justify-center neon-glow mb-3.5">
-          <i data-lucide="zap" class="w-9 h-9 text-slate-950"></i>
+        <!-- Logo PT Sinar Mas Agribusiness and Food -->
+        <div class="inline-flex items-center gap-2.5 bg-white/95 rounded-2xl px-4 py-2 shadow-md border border-rose-500/30 mb-4">
+          <svg viewBox="0 0 44 44" class="w-8 h-8 flex-shrink-0" aria-label="Logo Sinar Mas Agribusiness and Food">
+            <defs>
+              <linearGradient id="smRed" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#E11D48"/>
+                <stop offset="100%" stop-color="#B91C1C"/>
+              </linearGradient>
+              <linearGradient id="smGold" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#16A34A"/>
+                <stop offset="100%" stop-color="#15803D"/>
+              </linearGradient>
+            </defs>
+            <circle cx="22" cy="22" r="20" fill="url(#smRed)"/>
+            <path d="M22 8 C26 14, 28 21, 22 35 C16 21, 18 14, 22 8 Z" fill="#FFFFFF"/>
+            <path d="M11 22 C16 18, 22 19, 33 22 C22 25, 16 26, 11 22 Z" fill="#FFFFFF" opacity="0.92"/>
+            <path d="M14 14 C20 15, 25 20, 30 30 C21 26, 16 21, 14 14 Z" fill="#FDE047" opacity="0.9"/>
+            <circle cx="22" cy="22" r="3.4" fill="url(#smGold)"/>
+          </svg>
+          <div class="text-left leading-none">
+            <div class="text-[15px] font-black tracking-tight text-red-700">sinarmas</div>
+            <div class="text-[9.5px] font-bold tracking-wide text-emerald-700 uppercase mt-0.5">agribusiness and food</div>
+          </div>
+        </div>
+
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-400 via-emerald-400 to-teal-600 flex items-center justify-center neon-glow mb-3">
+          <i data-lucide="zap" class="w-8 h-8 text-slate-950"></i>
         </div>
         <h1 class="font-tech text-2xl font-extrabold tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-emerald-300 to-cyan-200">e-electricsmart</h1>
         <p class="text-xs text-cyan-200/80 mt-1 tracking-wide uppercase">High-Voltage Work Order Authorization Portal</p>
@@ -126,13 +151,26 @@
       <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
         <!-- Brand -->
         <div class="flex items-center gap-2.5">
+          <div class="inline-flex items-center gap-1.5 bg-white/95 rounded-xl px-2.5 py-1.5 shadow-sm border border-rose-500/30 flex-shrink-0" title="PT Sinar Mas Agribusiness and Food">
+            <svg viewBox="0 0 44 44" class="w-6 h-6 flex-shrink-0" aria-label="Logo Sinar Mas Agribusiness and Food">
+              <circle cx="22" cy="22" r="20" fill="#DC2626"/>
+              <path d="M22 8 C26 14, 28 21, 22 35 C16 21, 18 14, 22 8 Z" fill="#FFFFFF"/>
+              <path d="M11 22 C16 18, 22 19, 33 22 C22 25, 16 26, 11 22 Z" fill="#FFFFFF" opacity="0.92"/>
+              <path d="M14 14 C20 15, 25 20, 30 30 C21 26, 16 21, 14 14 Z" fill="#FDE047" opacity="0.9"/>
+              <circle cx="22" cy="22" r="3.4" fill="#15803D"/>
+            </svg>
+            <div class="leading-none hidden xs:block sm:block">
+              <div class="text-[11px] font-black tracking-tight text-red-700">sinarmas</div>
+              <div class="text-[7.5px] font-bold tracking-wide text-emerald-700 uppercase">agribusiness &amp; food</div>
+            </div>
+          </div>
           <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 via-emerald-400 to-teal-600 flex items-center justify-center neon-glow flex-shrink-0">
             <i data-lucide="zap" class="w-5 h-5 text-slate-950"></i>
           </div>
           <div>
             <div class="flex items-center gap-2">
               <span class="font-tech font-extrabold tracking-wider text-sm sm:text-base text-cyan-300 leading-none">e-electricsmart</span>
-              <span class="hidden sm:inline-flex text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/35">Smart Grid WO</span>
+              <span class="hidden md:inline-flex text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/35">PT Sinarmas Agri</span>
             </div>
             <p class="text-[11px] text-slate-400 leading-tight mt-0.5">Electrical Work Order &amp; WA Group Auto-Alert</p>
           </div>
@@ -1411,7 +1449,16 @@
         return out;
       }
 
-      function switchTab(tabId) {
+      const tabHistory = [];
+      let lastBackExitTs = 0;
+
+      function switchTab(tabId, opts = {}) {
+        const pushHistory = opts.pushHistory !== false;
+        if (pushHistory && state.activeTab && state.activeTab !== tabId) {
+          tabHistory.push(state.activeTab);
+          if (tabHistory.length > 30) tabHistory.shift();
+          try { window.history.pushState({ tab: tabId }, ""); } catch (e) {}
+        }
         state.activeTab = tabId;
         document.querySelectorAll(".tab-view").forEach(sec => sec.classList.add("hidden"));
         const target = document.getElementById(`view-${tabId}`);
@@ -1428,6 +1475,60 @@
         saveState();
         renderAll();
       }
+
+      window.__handleAndroidBack = function() {
+        const camOverlay = document.getElementById("cameraOverlay");
+        if (camOverlay && !camOverlay.classList.contains("hidden")) {
+          if (typeof closeDirectCamera === "function") closeDirectCamera();
+          return true;
+        }
+        const modalOverlay = document.getElementById("modalOverlay");
+        if (modalOverlay && !modalOverlay.classList.contains("hidden")) {
+          closeModal();
+          return true;
+        }
+        const loginScr = document.getElementById("loginScreen");
+        if (loginScr && !loginScr.classList.contains("hidden")) {
+          const now = Date.now();
+          if (now - lastBackExitTs < 2000) {
+            if (window.AndroidNative && typeof window.AndroidNative.exitApp === "function") {
+              window.AndroidNative.exitApp();
+            }
+            return false;
+          }
+          lastBackExitTs = now;
+          showToast("Tekan kembali sekali lagi untuk keluar aplikasi.");
+          return true;
+        }
+        if (tabHistory.length > 0) {
+          const prevTab = tabHistory.pop();
+          switchTab(prevTab, { pushHistory: false });
+          return true;
+        }
+        if (state.activeTab && state.activeTab !== "dashboard") {
+          switchTab("dashboard", { pushHistory: false });
+          return true;
+        }
+        const now = Date.now();
+        if (now - lastBackExitTs < 2000) {
+          if (window.AndroidNative && typeof window.AndroidNative.exitApp === "function") {
+            window.AndroidNative.exitApp();
+          }
+          return false;
+        }
+        lastBackExitTs = now;
+        showToast("Tekan kembali sekali lagi untuk keluar aplikasi.");
+        return true;
+      };
+
+      window.addEventListener("popstate", () => {
+        if (tabHistory.length > 0) {
+          const prevTab = tabHistory.pop();
+          switchTab(prevTab, { pushHistory: false });
+        } else if (state.activeTab && state.activeTab !== "dashboard") {
+          switchTab("dashboard", { pushHistory: false });
+        }
+      });
 
       function renderDashboard() {
         const total = state.workOrders.length;
