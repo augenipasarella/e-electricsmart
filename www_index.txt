@@ -785,8 +785,8 @@
           activeTab: "dashboard",
           rateFilter: "ALL",
           waConfig: {
-            groupName: "E-ELECTRICSMART | WO LISTRIK",
-            groupId: "120363048291045678@g.us",
+            groupName: "🔥🔥 Electric PP II UTY II PLT 2026 🔥🔥",
+            groupId: "120363195744403238@g.us",
             provider: "Fonnte API (Webhook)",
             apiToken: "",
             webhookUrl: "https://api.fonnte.com/send"
@@ -833,7 +833,9 @@
       let activeCameraCallback = null;
 
       function ensureConfigs() {
-        if (!state.waConfig) state.waConfig = { groupName: "E-ELECTRICSMART | WO LISTRIK", groupId: "", provider: "Fonnte API (Webhook)", apiToken: "", webhookUrl: "https://api.fonnte.com/send" };
+        if (!state.waConfig) state.waConfig = { groupName: "🔥🔥 Electric PP II UTY II PLT 2026 🔥🔥", groupId: "120363195744403238@g.us", provider: "Fonnte API (Webhook)", apiToken: "", webhookUrl: "https://api.fonnte.com/send" };
+        if (!state.waConfig.groupName || state.waConfig.groupName === "E-ELECTRICSMART | WO LISTRIK") state.waConfig.groupName = "🔥🔥 Electric PP II UTY II PLT 2026 🔥🔥";
+        if (!state.waConfig.groupId || state.waConfig.groupId === "120363048291045678@g.us") state.waConfig.groupId = "120363195744403238@g.us";
         if (!state.cloudConfig) state.cloudConfig = { supabaseUrl: "https://dtjladaavudmdwfyhcdz.supabase.co", supabaseAnonKey: "sb_publishable_sCYawu4JJf5TkTo7wzd_Ow_pMm7H0s3" };
         if (!state.cloudConfig.supabaseUrl) state.cloudConfig.supabaseUrl = "https://dtjladaavudmdwfyhcdz.supabase.co";
         if (!state.cloudConfig.supabaseAnonKey) state.cloudConfig.supabaseAnonKey = "sb_publishable_sCYawu4JJf5TkTo7wzd_Ow_pMm7H0s3";
