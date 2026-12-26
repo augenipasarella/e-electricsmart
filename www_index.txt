@@ -792,8 +792,8 @@
             webhookUrl: "https://api.fonnte.com/send"
           },
           cloudConfig: {
-            supabaseUrl: "",
-            supabaseAnonKey: ""
+            supabaseUrl: "https://dtjladaavudmdwfyhcdz.supabase.co",
+            supabaseAnonKey: "sb_publishable_sCYawu4JJf5TkTo7wzd_Ow_pMm7H0s3"
           },
           staff: JSON.parse(JSON.stringify(INITIAL_STAFF)),
           workOrders: [],
@@ -834,7 +834,9 @@
 
       function ensureConfigs() {
         if (!state.waConfig) state.waConfig = { groupName: "E-ELECTRICSMART | WO LISTRIK", groupId: "", provider: "Fonnte API (Webhook)", apiToken: "", webhookUrl: "https://api.fonnte.com/send" };
-        if (!state.cloudConfig) state.cloudConfig = { supabaseUrl: "", supabaseAnonKey: "" };
+        if (!state.cloudConfig) state.cloudConfig = { supabaseUrl: "https://dtjladaavudmdwfyhcdz.supabase.co", supabaseAnonKey: "sb_publishable_sCYawu4JJf5TkTo7wzd_Ow_pMm7H0s3" };
+        if (!state.cloudConfig.supabaseUrl) state.cloudConfig.supabaseUrl = "https://dtjladaavudmdwfyhcdz.supabase.co";
+        if (!state.cloudConfig.supabaseAnonKey) state.cloudConfig.supabaseAnonKey = "sb_publishable_sCYawu4JJf5TkTo7wzd_Ow_pMm7H0s3";
       }
 
       function saveState() {
