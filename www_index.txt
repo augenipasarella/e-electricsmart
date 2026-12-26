@@ -102,24 +102,31 @@
   </div>
 
   <!-- ==================== LOGIN AUTHORIZATION GATE ==================== -->
-  <div id="loginScreen" class="min-h-screen w-full flex items-center justify-center p-4 relative overflow-hidden">
+  <div id="loginScreen" class="min-h-screen w-full flex flex-col items-center justify-between px-4 py-6 sm:py-8 relative overflow-hidden">
     <canvas id="loginBgCanvas" class="fixed inset-0 w-full h-full pointer-events-none opacity-75"></canvas>
-    <div class="w-full max-w-md mx-auto cyber-card electric-login-card rounded-3xl p-6 sm:p-8 relative z-10 overflow-hidden">
+
+    <div class="flex-1"></div>
+
+    <div class="w-full max-w-sm sm:max-w-md mx-auto cyber-card electric-login-card rounded-3xl p-6 sm:p-7 relative z-10 overflow-hidden">
       <div class="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-cyan-400 via-emerald-400 to-amber-400"></div>
 
+      <!-- Brand Header -->
       <div class="flex flex-col items-center text-center mb-6">
-        </div>
-
         <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-400 via-emerald-400 to-teal-600 flex items-center justify-center neon-glow electric-zap-badge mb-3">
           <i data-lucide="zap" class="w-8 h-8 text-slate-950"></i>
         </div>
         <h1 class="font-tech text-2xl font-extrabold tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-emerald-300 to-cyan-200">e-electricsmart</h1>
-        <p class="text-xs text-cyan-200/80 mt-1 tracking-wide uppercase">High-Voltage Work Order Authorization Portal</p>
+        <p class="text-[11px] text-cyan-200/80 mt-1 tracking-widest uppercase">Electrical Work Order System</p>
+        <span class="inline-flex items-center gap-1.5 mt-2.5 px-3 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-400/30 text-[10px] font-semibold text-emerald-300 tracking-wide">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          Portal Otorisasi Personel
+        </span>
       </div>
 
+      <!-- Login Form -->
       <form id="loginForm" class="space-y-4">
         <div>
-          <label for="loginUsername" class="block text-xs font-semibold text-cyan-200 uppercase tracking-wider mb-1.5">Username / ID Otorisasi</label>
+          <label for="loginUsername" class="block text-[11px] font-semibold text-cyan-200 uppercase tracking-wider mb-1.5">Username / ID Otorisasi</label>
           <div class="relative">
             <i data-lucide="user" class="w-4 h-4 text-cyan-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
             <input id="loginUsername" type="text" required autocomplete="username" placeholder="cth: augeni / hulam / musafatul / operator" class="cyber-input w-full pl-10 pr-3.5 py-2.5 rounded-xl text-sm" />
@@ -127,7 +134,7 @@
         </div>
 
         <div>
-          <label for="loginPin" class="block text-xs font-semibold text-cyan-200 uppercase tracking-wider mb-1.5">PIN / Password Akses</label>
+          <label for="loginPin" class="block text-[11px] font-semibold text-cyan-200 uppercase tracking-wider mb-1.5">PIN / Password Akses</label>
           <div class="relative">
             <i data-lucide="lock" class="w-4 h-4 text-cyan-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
             <input id="loginPin" type="password" required autocomplete="current-password" placeholder="Masukkan PIN Otorisasi" class="cyber-input w-full pl-10 pr-10 py-2.5 rounded-xl text-sm font-mono tracking-widest" />
@@ -145,14 +152,22 @@
         </button>
       </form>
 
+      <!-- Account Directory Accordion -->
       <div class="mt-5 pt-4 border-t border-cyan-500/20">
         <button id="btnToggleCredList" type="button" class="w-full flex items-center justify-between text-xs font-semibold text-cyan-300 hover:text-cyan-200">
           <span class="flex items-center gap-1.5"><i data-lucide="key-round" class="w-3.5 h-3.5"></i> Lihat Daftar Akun Otorisasi</span>
           <i data-lucide="chevron-down" class="w-4 h-4"></i>
         </button>
-        <div id="credListPanel" class="hidden mt-3 max-h-52 overflow-y-auto space-y-1.5 text-[11px] pr-1"></div>
+        <div id="credListPanel" class="hidden mt-3 max-h-48 overflow-y-auto space-y-1.5 text-[11px] pr-1"></div>
       </div>
     </div>
+
+    <div class="flex-1"></div>
+
+    <!-- Bottom Copyright Footer -->
+    <footer class="relative z-10 mt-6 text-center text-[11px] text-slate-400/90 tracking-wide">
+      Copyright by Electrical Engineering 2026
+    </footer>
   </div>
 
   <!-- ==================== MAIN APPLICATION SHELL ==================== -->
