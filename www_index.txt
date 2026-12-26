@@ -242,6 +242,10 @@
             <span>Jadwal PM 2027</span>
             <span id="badgePmToday" class="text-[10px] px-1.5 py-0.5 rounded-full bg-cyan-400 text-slate-950 font-extrabold">0</span>
           </button>
+          <button type="button" data-tab="proteksi" class="nav-tab flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold whitespace-nowrap border-b-2 transition">
+            <i data-lucide="shield-alert" class="w-4 h-4"></i>
+            <span>Setting Proteksi</span>
+          </button>
           <button type="button" data-tab="reports" class="nav-tab flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold whitespace-nowrap border-b-2 transition">
             <i data-lucide="file-bar-chart-2" class="w-4 h-4"></i>
             <span>Report Bulanan</span>
@@ -866,6 +870,192 @@
             <div class="text-[11px] text-cyan-300 font-semibold" id="pmListCount">0 pekerjaan</div>
           </div>
           <div id="pmScheduleList" class="divide-y divide-slate-800/80 max-h-[68vh] overflow-y-auto"></div>
+        </div>
+      </section>
+
+
+      <!-- ==================== TAB: SETTING PROTEKSI LISTRIK ==================== -->
+      <section id="view-proteksi" class="tab-view hidden space-y-5">
+        <!-- Header & Parameter Standar -->
+        <div class="cyber-card rounded-2xl p-4 sm:p-5 border border-cyan-500/30">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-[11px] font-bold text-amber-300 mb-2">
+                <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+                <span>KALKULATOR SETTING PROTEKSI — STANDAR IEC 60947 / PUIL 2011</span>
+              </div>
+              <h2 class="text-lg sm:text-xl font-extrabold text-white tracking-tight">Setting Proteksi Motor &amp; Ukuran Kabel</h2>
+              <p class="text-xs text-slate-400 mt-1">
+                Cukup masukkan nilai <strong class="text-cyan-300">kW</strong> pada masing-masing kalkulator di bawah — hasil setting TOR DOL, TOR Star-Delta, MCCB/MCB, dan ukuran kabel langsung keluar otomatis.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 text-xs">
+              <span class="text-slate-400 font-semibold">Tegangan 3P:</span>
+              <select id="protVoltage" class="bg-transparent text-cyan-300 font-mono font-bold outline-none">
+                <option value="380">380 V</option>
+                <option value="400" selected>400 V</option>
+                <option value="415">415 V</option>
+              </select>
+              <span class="text-slate-600">|</span>
+              <span class="text-slate-400 font-semibold">cos φ:</span>
+              <input id="protCosPhi" type="number" step="0.01" min="0.5" max="1" value="0.85" class="w-12 bg-transparent text-cyan-300 font-mono font-bold outline-none text-center" />
+              <span class="text-slate-600">|</span>
+              <span class="text-slate-400 font-semibold">η:</span>
+              <input id="protEff" type="number" step="0.01" min="0.5" max="1" value="0.90" class="w-12 bg-transparent text-cyan-300 font-mono font-bold outline-none text-center" />
+            </div>
+          </div>
+
+          <!-- Preset Cepat kW Umum Industri -->
+          <div class="mt-3 pt-3 border-t border-slate-800/80 flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] font-bold text-slate-400 mr-1">Isi Cepat Semua (kW):</span>
+            <button type="button" data-kw-preset="1.5" class="prot-preset px-2 py-1 rounded-lg bg-slate-800 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400/50 text-[11px] font-mono font-bold text-slate-200">1.5</button>
+            <button type="button" data-kw-preset="4" class="prot-preset px-2 py-1 rounded-lg bg-slate-800 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400/50 text-[11px] font-mono font-bold text-slate-200">4</button>
+            <button type="button" data-kw-preset="7.5" class="prot-preset px-2 py-1 rounded-lg bg-slate-800 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400/50 text-[11px] font-mono font-bold text-slate-200">7.5</button>
+            <button type="button" data-kw-preset="11" class="prot-preset px-2 py-1 rounded-lg bg-slate-800 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400/50 text-[11px] font-mono font-bold text-slate-200">11</button>
+            <button type="button" data-kw-preset="15" class="prot-preset px-2 py-1 rounded-lg bg-slate-800 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400/50 text-[11px] font-mono font-bold text-slate-200">15</button>
+            <button type="button" data-kw-preset="22" class="prot-preset px-2 py-1 rounded-lg bg-slate-800 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400/50 text-[11px] font-mono font-bold text-slate-200">22</button>
+            <button type="button" data-kw-preset="30" class="prot-preset px-2 py-1 rounded-lg bg-slate-800 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400/50 text-[11px] font-mono font-bold text-slate-200">30</button>
+            <button type="button" data-kw-preset="37" class="prot-preset px-2 py-1 rounded-lg bg-slate-800 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400/50 text-[11px] font-mono font-bold text-slate-200">37</button>
+            <button type="button" data-kw-preset="55" class="prot-preset px-2 py-1 rounded-lg bg-slate-800 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400/50 text-[11px] font-mono font-bold text-slate-200">55</button>
+            <button type="button" data-kw-preset="75" class="prot-preset px-2 py-1 rounded-lg bg-slate-800 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400/50 text-[11px] font-mono font-bold text-slate-200">75</button>
+            <button type="button" data-kw-preset="110" class="prot-preset px-2 py-1 rounded-lg bg-slate-800 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400/50 text-[11px] font-mono font-bold text-slate-200">110</button>
+            <button type="button" data-kw-preset="160" class="prot-preset px-2 py-1 rounded-lg bg-slate-800 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400/50 text-[11px] font-mono font-bold text-slate-200">160</button>
+          </div>
+        </div>
+
+        <!-- 4 KALKULATOR UTAMA (GRID 2x2) -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+          <!-- 1. SETTING TOR DOL -->
+          <div class="cyber-card rounded-2xl p-4 sm:p-5 border border-cyan-500/30 space-y-3.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/40">1. TOR — DOL (DIRECT ON LINE)</span>
+                <h3 class="text-sm sm:text-base font-extrabold text-white mt-1.5">Setting TOR Motor 3 Phase (DOL)</h3>
+              </div>
+              <i data-lucide="gauge" class="w-5 h-5 text-cyan-400 flex-shrink-0"></i>
+            </div>
+            <div>
+              <label for="inpProtDolKw" class="block text-xs font-bold text-slate-300 mb-1">Masukkan Daya Motor (kW)</label>
+              <div class="relative">
+                <input id="inpProtDolKw" type="number" step="0.1" min="0.1" value="7.5" placeholder="Contoh: 7.5" class="cyber-input w-full rounded-xl px-3.5 py-2.5 text-base font-mono font-extrabold text-cyan-200 pr-12" />
+                <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-extrabold text-slate-400">kW</span>
+              </div>
+            </div>
+            <div id="resProtDol" class="rounded-xl bg-slate-950/90 border border-cyan-500/25 p-3.5 space-y-2 text-xs"></div>
+            <div class="text-[11px] text-slate-400 leading-relaxed bg-slate-900/60 rounded-lg px-3 py-2 border border-slate-800">
+              <strong class="text-slate-200">Rumus Standar (IEC 60947-4-1 / PUIL):</strong><br />
+              <code>In = (kW × 1000) / (√3 × V × cos φ × η)</code><br />
+              <code>Setting TOR DOL = 1.05 × In</code> (rentang aman <code>1.00 – 1.15 × In</code>)
+            </div>
+          </div>
+
+          <!-- 2. SETTING TOR STAR-DELTA -->
+          <div class="cyber-card rounded-2xl p-4 sm:p-5 border border-emerald-500/30 space-y-3.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">2. TOR — STAR-DELTA (Y-Δ)</span>
+                <h3 class="text-sm sm:text-base font-extrabold text-white mt-1.5">Setting TOR Motor 3 Phase (Star-Delta)</h3>
+              </div>
+              <i data-lucide="git-fork" class="w-5 h-5 text-emerald-400 flex-shrink-0"></i>
+            </div>
+            <div>
+              <label for="inpProtYdKw" class="block text-xs font-bold text-slate-300 mb-1">Masukkan Daya Motor (kW)</label>
+              <div class="relative">
+                <input id="inpProtYdKw" type="number" step="0.1" min="0.1" value="22" placeholder="Contoh: 22" class="cyber-input w-full rounded-xl px-3.5 py-2.5 text-base font-mono font-extrabold text-emerald-200 pr-12" />
+                <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-extrabold text-slate-400">kW</span>
+              </div>
+            </div>
+            <div id="resProtYd" class="rounded-xl bg-slate-950/90 border border-emerald-500/25 p-3.5 space-y-2 text-xs"></div>
+            <div class="text-[11px] text-slate-400 leading-relaxed bg-slate-900/60 rounded-lg px-3 py-2 border border-slate-800">
+              <strong class="text-slate-200">Rumus Standar (TOR di bawah Kontaktor Utama / jalur fasa):</strong><br />
+              <code>I_fasa = In / √3 ≈ 0.577 × In</code><br />
+              <code>Setting TOR Star-Delta = 0.58 × In</code> (rentang aman <code>0.58 – 0.63 × In</code>)
+            </div>
+          </div>
+
+          <!-- 3. MENENTUKAN MCCB / MCB MOTOR 3 PHASE -->
+          <div class="cyber-card rounded-2xl p-4 sm:p-5 border border-amber-500/30 space-y-3.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40">3. PROTEKSI HUBUNG SINGKAT (MCCB / MCB)</span>
+                <h3 class="text-sm sm:text-base font-extrabold text-white mt-1.5">Penentuan MCCB / MCB Motor 3 Phase</h3>
+              </div>
+              <i data-lucide="shield-check" class="w-5 h-5 text-amber-400 flex-shrink-0"></i>
+            </div>
+            <div>
+              <label for="inpProtCbKw" class="block text-xs font-bold text-slate-300 mb-1">Masukkan Daya Motor (kW)</label>
+              <div class="relative">
+                <input id="inpProtCbKw" type="number" step="0.1" min="0.1" value="22" placeholder="Contoh: 22" class="cyber-input w-full rounded-xl px-3.5 py-2.5 text-base font-mono font-extrabold text-amber-200 pr-12" />
+                <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-extrabold text-slate-400">kW</span>
+              </div>
+            </div>
+            <div id="resProtCb" class="rounded-xl bg-slate-950/90 border border-amber-500/25 p-3.5 space-y-2 text-xs"></div>
+            <div class="text-[11px] text-slate-400 leading-relaxed bg-slate-900/60 rounded-lg px-3 py-2 border border-slate-800">
+              <strong class="text-slate-200">Rumus Standar (PUIL 2011 / IEC 60947-2):</strong><br />
+              <code>MCCB/MCB DOL = 1.75 – 2.5 × In</code> (dipilih rating standar di atas <code>1.75 × In</code>)<br />
+              <code>MCCB Star-Delta = 1.25 – 1.5 × In</code> (dipilih rating standar di atas <code>1.5 × In</code>)
+            </div>
+          </div>
+
+          <!-- 4. MENENTUKAN UKURAN KABEL DARI DAYA EQUIPMENT -->
+          <div class="cyber-card rounded-2xl p-4 sm:p-5 border border-fuchsia-500/30 space-y-3.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-400/40">4. SIZING KABEL (PUIL 2011 / SNI 0225)</span>
+                <h3 class="text-sm sm:text-base font-extrabold text-white mt-1.5">Penentuan Ukuran Kabel Equipment</h3>
+              </div>
+              <i data-lucide="cable" class="w-5 h-5 text-fuchsia-400 flex-shrink-0"></i>
+            </div>
+            <div class="grid grid-cols-12 gap-2">
+              <div class="col-span-8">
+                <label for="inpProtCableKw" class="block text-xs font-bold text-slate-300 mb-1">Masukkan Daya Equipment (kW)</label>
+                <div class="relative">
+                  <input id="inpProtCableKw" type="number" step="0.1" min="0.1" value="22" placeholder="Contoh: 22" class="cyber-input w-full rounded-xl px-3.5 py-2.5 text-base font-mono font-extrabold text-fuchsia-200 pr-12" />
+                  <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-extrabold text-slate-400">kW</span>
+                </div>
+              </div>
+              <div class="col-span-4">
+                <label for="inpProtCablePhase" class="block text-xs font-bold text-slate-300 mb-1">Sistem Fasa</label>
+                <select id="inpProtCablePhase" class="cyber-input w-full rounded-xl px-2.5 py-2.5 text-xs font-bold">
+                  <option value="3" selected>3 Phase (400V)</option>
+                  <option value="1">1 Phase (220V)</option>
+                </select>
+              </div>
+            </div>
+            <div id="resProtCable" class="rounded-xl bg-slate-950/90 border border-fuchsia-500/25 p-3.5 space-y-2 text-xs"></div>
+            <div class="text-[11px] text-slate-400 leading-relaxed bg-slate-900/60 rounded-lg px-3 py-2 border border-slate-800">
+              <strong class="text-slate-200">Rumus Standar KHA (PUIL 2011 — Kabel Tembaga NYY/NYM):</strong><br />
+              <code>KHA Min = 1.25 × In</code> · <code>KHA Koreksi Tray/Suhu (0.85) = KHA Min / 0.85</code>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- TABEL REFERENSI CEPAT MOTOR 3 PHASE (400V) -->
+        <div class="cyber-card rounded-2xl overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-800 bg-slate-900/60 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs sm:text-sm font-bold text-white">Tabel Referensi Cepat Motor Induksi 3 Phase (400V, cos φ 0.85, η 0.90)</h3>
+              <p class="text-[11px] text-slate-400">Klik baris mana saja untuk langsung mengisi seluruh kalkulator di atas</p>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-950/80 text-slate-400 uppercase text-[10px] border-b border-slate-800">
+                <tr>
+                  <th class="px-3 py-2.5">Daya (kW)</th>
+                  <th class="px-3 py-2.5">FLA (In)</th>
+                  <th class="px-3 py-2.5">TOR DOL (1.05×In)</th>
+                  <th class="px-3 py-2.5">TOR Y-Δ (0.58×In)</th>
+                  <th class="px-3 py-2.5">MCCB/MCB DOL</th>
+                  <th class="px-3 py-2.5">MCCB Y-Δ</th>
+                  <th class="px-3 py-2.5">Kabel Tembaga (NYY)</th>
+                </tr>
+              </thead>
+              <tbody id="protRefTableBody" class="divide-y divide-slate-800/70"></tbody>
+            </table>
+          </div>
         </div>
       </section>
 
@@ -3248,6 +3438,7 @@
         renderRatings();
         renderWaAndDocs();
         if (typeof renderPmView === "function") renderPmView();
+        if (typeof renderProteksiView === "function") renderProteksiView();
         if (window.lucide) lucide.createIcons();
       }
 
@@ -4338,6 +4529,275 @@
         }
         showToast("Jadwal PM 2027 (CSV) berhasil diekspor.");
       });
+
+
+      // ==================== SETTING PROTEKSI CALCULATOR ENGINE (IEC 60947 / PUIL 2011) ====================
+      const STD_BREAKERS = [6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 320, 400, 500, 630, 800, 1000, 1250, 1600, 2000];
+      const STD_TOR_RANGES = [
+        [0.4, 0.63], [0.63, 1.0], [1.0, 1.6], [1.6, 2.5], [2.5, 4.0], [4.0, 6.0],
+        [5.5, 8.0], [7.0, 10.0], [9.0, 13.0], [12.0, 18.0], [17.0, 25.0], [23.0, 32.0],
+        [30.0, 40.0], [37.0, 50.0], [48.0, 65.0], [55.0, 70.0], [63.0, 80.0],
+        [80.0, 104.0], [95.0, 120.0], [110.0, 140.0], [132.0, 160.0], [150.0, 200.0],
+        [185.0, 250.0], [240.0, 320.0], [300.0, 400.0], [380.0, 500.0], [480.0, 630.0]
+      ];
+      // Tabel KHA Kabel Tembaga NYY/NYM di Udara/Tray (PUIL 2011 / IEC 60364, 30°C)
+      const STD_CABLES = [
+        { size: "1.5 mm²", kha: 18 },
+        { size: "2.5 mm²", kha: 25 },
+        { size: "4 mm²", kha: 34 },
+        { size: "6 mm²", kha: 44 },
+        { size: "10 mm²", kha: 61 },
+        { size: "16 mm²", kha: 82 },
+        { size: "25 mm²", kha: 108 },
+        { size: "35 mm²", kha: 135 },
+        { size: "50 mm²", kha: 168 },
+        { size: "70 mm²", kha: 207 },
+        { size: "95 mm²", kha: 250 },
+        { size: "120 mm²", kha: 292 },
+        { size: "150 mm²", kha: 335 },
+        { size: "185 mm²", kha: 382 },
+        { size: "240 mm²", kha: 453 },
+        { size: "300 mm²", kha: 520 },
+        { size: "2 × 185 mm²", kha: 764 },
+        { size: "2 × 240 mm²", kha: 906 },
+        { size: "2 × 300 mm²", kha: 1040 }
+      ];
+
+      function getProtParams() {
+        const v = Number(document.getElementById("protVoltage")?.value || 400);
+        const pf = Math.min(1, Math.max(0.5, Number(document.getElementById("protCosPhi")?.value || 0.85)));
+        const eff = Math.min(1, Math.max(0.5, Number(document.getElementById("protEff")?.value || 0.90)));
+        return { v, pf, eff };
+      }
+
+      function calcMotorFla(kw, v, pf, eff) {
+        if (!kw || kw <= 0) return 0;
+        return (kw * 1000) / (Math.sqrt(3) * v * pf * eff);
+      }
+
+      function pickStdBreaker(targetAmp) {
+        for (const r of STD_BREAKERS) {
+          if (r >= targetAmp) return r;
+        }
+        return STD_BREAKERS[STD_BREAKERS.length - 1];
+      }
+
+      function pickTorRange(settingAmp) {
+        for (const [lo, hi] of STD_TOR_RANGES) {
+          if (settingAmp >= lo && settingAmp <= hi) return `${lo} – ${hi} A`;
+        }
+        return `> ${Math.ceil(settingAmp)} A (CT + Overload Relay)`;
+      }
+
+      function pickCableByKha(reqKha) {
+        for (const c of STD_CABLES) {
+          if (c.kha >= reqKha) return c;
+        }
+        return STD_CABLES[STD_CABLES.length - 1];
+      }
+
+      function renderProteksiView() {
+        const dolInp = document.getElementById("inpProtDolKw");
+        if (!dolInp) return;
+        const { v, pf, eff } = getProtParams();
+
+        // 1. TOR DOL
+        const kwDol = Number(dolInp.value);
+        const resDol = document.getElementById("resProtDol");
+        if (kwDol > 0) {
+          const fla = calcMotorFla(kwDol, v, pf, eff);
+          const setOpt = fla * 1.05;
+          const setMin = fla * 1.0;
+          const setMax = fla * 1.15;
+          const torCat = pickTorRange(setOpt);
+          const contMin = pickStdBreaker(fla * 1.15);
+          resDol.innerHTML = `
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">Arus Nominal Motor (FLA / In):</span>
+              <span class="font-mono font-bold text-slate-100">${fla.toFixed(2)} A</span>
+            </div>
+            <div class="flex items-center justify-between pt-1.5 border-t border-slate-800">
+              <span class="text-cyan-300 font-bold">Setting TOR DOL (1.05 × In):</span>
+              <span class="text-lg font-mono font-extrabold text-cyan-300">${setOpt.toFixed(1)} A</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">Rentang Aman (1.00 – 1.15 × In):</span>
+              <span class="font-mono font-semibold text-slate-200">${setMin.toFixed(1)} A – ${setMax.toFixed(1)} A</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">Tipe Range TOR Standar:</span>
+              <span class="font-mono font-bold text-amber-300">${torCat}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">Kontaktor Utama (AC-3 min):</span>
+              <span class="font-mono font-semibold text-emerald-300">≥ ${contMin} A</span>
+            </div>
+          `;
+        } else {
+          resDol.innerHTML = `<div class="text-slate-500">Masukkan nilai kW motor (&gt; 0) untuk menghitung setting TOR DOL.</div>`;
+        }
+
+        // 2. TOR STAR-DELTA
+        const kwYd = Number(document.getElementById("inpProtYdKw").value);
+        const resYd = document.getElementById("resProtYd");
+        if (kwYd > 0) {
+          const fla = calcMotorFla(kwYd, v, pf, eff);
+          const iPhase = fla / Math.sqrt(3);
+          const setOpt = fla * 0.58;
+          const setMax = fla * 0.63;
+          const torCat = pickTorRange(setOpt);
+          const mainDeltaCont = pickStdBreaker(fla * 0.58);
+          const starCont = pickStdBreaker(fla * 0.33);
+          resYd.innerHTML = `
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">Arus Line (In) / Arus Fasa (In/√3):</span>
+              <span class="font-mono font-bold text-slate-100">${fla.toFixed(2)} A / ${iPhase.toFixed(2)} A</span>
+            </div>
+            <div class="flex items-center justify-between pt-1.5 border-t border-slate-800">
+              <span class="text-emerald-300 font-bold">Setting TOR Star-Delta (0.58 × In):</span>
+              <span class="text-lg font-mono font-extrabold text-emerald-300">${setOpt.toFixed(1)} A</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">Rentang Aman (0.58 – 0.63 × In):</span>
+              <span class="font-mono font-semibold text-slate-200">${setOpt.toFixed(1)} A – ${setMax.toFixed(1)} A</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">Tipe Range TOR Standar:</span>
+              <span class="font-mono font-bold text-amber-300">${torCat}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">Kontaktor Main &amp; Delta / Star:</span>
+              <span class="font-mono font-semibold text-cyan-300">≥ ${mainDeltaCont} A / ≥ ${starCont} A</span>
+            </div>
+          `;
+        } else {
+          resYd.innerHTML = `<div class="text-slate-500">Masukkan nilai kW motor (&gt; 0) untuk menghitung setting TOR Star-Delta.</div>`;
+        }
+
+        // 3. MCCB / MCB MOTOR 3 PHASE
+        const kwCb = Number(document.getElementById("inpProtCbKw").value);
+        const resCb = document.getElementById("resProtCb");
+        if (kwCb > 0) {
+          const fla = calcMotorFla(kwCb, v, pf, eff);
+          const dolRaw = fla * 1.75;
+          const dolRating = pickStdBreaker(dolRaw);
+          const dolType = dolRating <= 63 ? `MCB 3P Kurva D ${dolRating} A (atau MCCB ${dolRating} A)` : `MCCB 3P ${dolRating} A`;
+          const ydRaw = fla * 1.50;
+          const ydRating = pickStdBreaker(ydRaw);
+          const ydType = ydRating <= 63 ? `MCCB 3P / MCB Kurva D ${ydRating} A` : `MCCB 3P ${ydRating} A`;
+          resCb.innerHTML = `
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">Arus Nominal Motor (FLA / In):</span>
+              <span class="font-mono font-bold text-slate-100">${fla.toFixed(2)} A</span>
+            </div>
+            <div class="flex items-center justify-between pt-1.5 border-t border-slate-800">
+              <span class="text-amber-300 font-bold">Rekomendasi DOL (≥ 1.75 × In = ${dolRaw.toFixed(1)} A):</span>
+              <span class="text-sm font-mono font-extrabold text-amber-200">${dolType}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-emerald-300 font-bold">Rekomendasi Star-Delta (≥ 1.50 × In = ${ydRaw.toFixed(1)} A):</span>
+              <span class="text-sm font-mono font-extrabold text-emerald-200">${ydType}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">Batas Maksimum PUIL (2.5 × In):</span>
+              <span class="font-mono font-semibold text-slate-300">${(fla * 2.5).toFixed(1)} A</span>
+            </div>
+          `;
+        } else {
+          resCb.innerHTML = `<div class="text-slate-500">Masukkan nilai kW motor (&gt; 0) untuk menentukan MCCB / MCB.</div>`;
+        }
+
+        // 4. UKURAN KABEL EQUIPMENT
+        const kwCable = Number(document.getElementById("inpProtCableKw").value);
+        const phase = Number(document.getElementById("inpProtCablePhase").value || 3);
+        const resCable = document.getElementById("resProtCable");
+        if (kwCable > 0) {
+          const fla = phase === 1
+            ? (kwCable * 1000) / (220 * pf)
+            : (kwCable * 1000) / (Math.sqrt(3) * v * pf * eff);
+          const khaMin = fla * 1.25;
+          const khaDerated = khaMin / 0.85;
+          const cableStd = pickCableByKha(khaMin);
+          const cableSafe = pickCableByKha(khaDerated);
+          const corePrefix = phase === 1 ? "3 ×" : "4 ×";
+          resCable.innerHTML = `
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">Arus Beban (In) / KHA Min (1.25 × In):</span>
+              <span class="font-mono font-bold text-slate-100">${fla.toFixed(2)} A / ${khaMin.toFixed(1)} A</span>
+            </div>
+            <div class="flex items-center justify-between pt-1.5 border-t border-slate-800">
+              <span class="text-fuchsia-300 font-bold">Ukuran Kabel Standar (NYY/NYM):</span>
+              <span class="text-lg font-mono font-extrabold text-fuchsia-300">${corePrefix} ${cableStd.size}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">KHA Tabel Kabel Standar:</span>
+              <span class="font-mono font-semibold text-slate-200">${cableStd.kha} A</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-emerald-300 font-semibold">Rekomendasi Kabel Tray / Suhu Panas (×0.85):</span>
+              <span class="font-mono font-bold text-emerald-300">${corePrefix} ${cableSafe.size} (KHA ${cableSafe.kha} A)</span>
+            </div>
+          `;
+        } else {
+          resCable.innerHTML = `<div class="text-slate-500">Masukkan daya equipment (kW &gt; 0) untuk menentukan ukuran kabel.</div>`;
+        }
+
+        // Tabel Referensi Cepat Motor 3 Phase
+        const refKws = [0.75, 1.5, 2.2, 4, 5.5, 7.5, 11, 15, 18.5, 22, 30, 37, 45, 55, 75, 90, 110, 132, 160, 200];
+        const tbody = document.getElementById("protRefTableBody");
+        if (tbody) {
+          tbody.innerHTML = refKws.map(kw => {
+            const fla = calcMotorFla(kw, v, pf, eff);
+            const torDol = (fla * 1.05).toFixed(1);
+            const torYd = (fla * 0.58).toFixed(1);
+            const cbDol = pickStdBreaker(fla * 1.75);
+            const cbYd = pickStdBreaker(fla * 1.50);
+            const cab = pickCableByKha(fla * 1.25);
+            return `
+              <tr data-pick-kw="${kw}" class="hover:bg-cyan-500/10 cursor-pointer transition">
+                <td class="px-3 py-2 font-mono font-extrabold text-cyan-300">${kw} kW</td>
+                <td class="px-3 py-2 font-mono text-slate-200">${fla.toFixed(1)} A</td>
+                <td class="px-3 py-2 font-mono font-bold text-cyan-200">${torDol} A</td>
+                <td class="px-3 py-2 font-mono font-bold text-emerald-300">${torYd} A</td>
+                <td class="px-3 py-2 font-mono text-amber-200">${cbDol <= 63 ? "MCB/MCCB" : "MCCB"} ${cbDol} A</td>
+                <td class="px-3 py-2 font-mono text-emerald-200">MCCB ${cbYd} A</td>
+                <td class="px-3 py-2 font-mono text-fuchsia-200">4 × ${cab.size}</td>
+              </tr>
+            `;
+          }).join("");
+          tbody.querySelectorAll("[data-pick-kw]").forEach(tr => {
+            tr.addEventListener("click", () => {
+              const kwVal = tr.getAttribute("data-pick-kw");
+              document.getElementById("inpProtDolKw").value = kwVal;
+              document.getElementById("inpProtYdKw").value = kwVal;
+              document.getElementById("inpProtCbKw").value = kwVal;
+              document.getElementById("inpProtCableKw").value = kwVal;
+              renderProteksiView();
+              showToast(`Semua kalkulator diisi ${kwVal} kW.`);
+            });
+          });
+        }
+      }
+
+      ["protVoltage", "protCosPhi", "protEff", "inpProtDolKw", "inpProtYdKw", "inpProtCbKw", "inpProtCableKw", "inpProtCablePhase"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener("input", renderProteksiView);
+          el.addEventListener("change", renderProteksiView);
+        }
+      });
+
+      document.querySelectorAll(".prot-preset").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const kwVal = btn.getAttribute("data-kw-preset");
+          document.getElementById("inpProtDolKw").value = kwVal;
+          document.getElementById("inpProtYdKw").value = kwVal;
+          document.getElementById("inpProtCbKw").value = kwVal;
+          document.getElementById("inpProtCableKw").value = kwVal;
+          renderProteksiView();
+        });
+      });
+
 
       startPmAlarmWatcher();
 
