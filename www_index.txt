@@ -1682,6 +1682,44 @@
         }
       }
 
+      function isAugeniUser() {
+        if (!currentUser) return false;
+        const u = (currentUser.username || "").trim().toLowerCase();
+        const n = (currentUser.name || "").trim().toLowerCase();
+        return u === "augeni" || n.includes("augeni");
+      }
+
+      async function deleteWoFromSupabase(woId) {
+        const { valid } = getSupabaseCreds();
+        if (!valid || !woId) return false;
+        try {
+          await sbRestRequest(`work_orders?id=eq.${encodeURIComponent(woId)}`, {
+            method: "DELETE",
+            expectEmpty: true
+          });
+          return true;
+        } catch (err) {
+          showToast(`Gagal menghapus WO di Cloud (${err && err.message ? err.message : "error"}).`, "error");
+          return false;
+        }
+      }
+
+      async function handleDeleteWo(woId) {
+        if (!isAugeniUser()) {
+          showToast("Akses ditolak: hanya akun Augeni yang berhak menghapus Work Order.", "error");
+          return;
+        }
+        const wo = state.workOrders.find(w => w.id === woId);
+        if (!wo) return;
+        const ok = confirm(`Hapus permanen Work Order ${wo.id}?\nArea: ${wo.area} — ${wo.equipment}\n\nData juga akan dihapus dari Supabase Cloud.`);
+        if (!ok) return;
+        state.workOrders = state.workOrders.filter(w => w.id !== woId);
+        saveState();
+        renderAll();
+        const cloudOk = await deleteWoFromSupabase(woId);
+        showToast(cloudOk ? `Work Order ${woId} dihapus permanen (Lokal & Cloud).` : `Work Order ${woId} dihapus dari perangkat.`);
+      }
+
       async function sendFonntePacket(url, token, target, msgText, photoDataUrl, filename) {
         const fd = new FormData();
         fd.append("target", target);
@@ -1690,7 +1728,6 @@
           const fileObj = dataUrlToFile(photoDataUrl, filename || "dokumentasi.jpg");
           if (fileObj) {
             fd.append("file", fileObj, filename || "dokumentasi.jpg");
-            fd.append("filename", filename || "dokumentasi.jpg");
           }
         }
         const resp = await fetch(url, {
@@ -2443,6 +2480,7 @@
                 <div class="flex flex-wrap items-center gap-2">
                   ${(wo.status === "WAITING_RATING" || wo.status === "CLOSED") ? `<button type="button" data-action="wa-complete" data-wo="${wo.id}" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-400/35 text-xs font-bold transition"><i data-lucide="send" class="w-3.5 h-3.5"></i> Report WA</button>` : ""}
                   ${actionBtn}
+                  ${isAugeniUser() ? `<button type="button" data-action="delete-wo" data-wo="${wo.id}" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 border border-rose-400/40 text-xs font-bold transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus WO</button>` : ""}
                 </div>
               </div>
             </div>
@@ -2460,6 +2498,7 @@
             else if (act === "foreman") openForemanModal(woId);
             else if (act === "teknisi") openTeknisiModal(woId);
             else if (act === "rate") openRatingModal(woId);
+            else if (act === "delete-wo") handleDeleteWo(woId);
             else if (act === "wa-complete") {
               const targetWo = state.workOrders.find(w => w.id === woId);
               if (targetWo) {
