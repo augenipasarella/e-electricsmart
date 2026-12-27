@@ -89,6 +89,8 @@
     .surge-ring-anim { animation: surgeRing 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
     body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
   </style>
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -665,6 +667,12 @@
                 <label for="cfgWaWebhookUrl" class="block text-xs font-semibold text-cyan-200 mb-1">Endpoint Webhook WA (HTTPS)</label>
                 <input id="cfgWaWebhookUrl" type="url" value="https://api.fonnte.com/send" class="cyber-input w-full rounded-xl px-3 py-2 text-xs font-mono" />
               </div>
+              <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-emerald-950/40 border border-emerald-500/30 cursor-pointer">
+                <input id="cfgWaAutoIncludePhotos" type="checkbox" checked class="mt-0.5 rounded border-emerald-400 text-emerald-500 focus:ring-emerald-400" />
+                <span class="text-[11px] leading-snug text-emerald-100">
+                  <strong class="text-emerald-300">Sertakan Foto Dokumentasi (Before & After)</strong> otomatis saat kirim ke WA Group (Fonnte multipart media + caption).
+                </span>
+              </label>
               <div class="pt-2 border-t border-cyan-500/20 space-y-2.5">
                 <div class="text-xs font-bold text-cyan-300 flex items-center gap-1.5">
                   <i data-lucide="database" class="w-4 h-4 text-emerald-400"></i>
@@ -1236,7 +1244,8 @@
             groupId: "120363195744403238@g.us",
             provider: "Fonnte API (Webhook)",
             apiToken: "",
-            webhookUrl: "https://api.fonnte.com/send"
+            webhookUrl: "https://api.fonnte.com/send",
+            autoIncludePhotos: true
           },
           cloudConfig: {
             supabaseUrl: "https://dtjladaavudmdwfyhcdz.supabase.co",
@@ -1673,6 +1682,28 @@
         }
       }
 
+      async function sendFonntePacket(url, token, target, msgText, photoDataUrl, filename) {
+        const fd = new FormData();
+        fd.append("target", target);
+        fd.append("message", msgText || "");
+        if (photoDataUrl) {
+          const fileObj = dataUrlToFile(photoDataUrl, filename || "dokumentasi.jpg");
+          if (fileObj) {
+            fd.append("file", fileObj, filename || "dokumentasi.jpg");
+            fd.append("filename", filename || "dokumentasi.jpg");
+          }
+        }
+        const resp = await fetch(url, {
+          method: "POST",
+          headers: { "Authorization": token },
+          body: fd
+        });
+        let respJson = null;
+        try { respJson = await resp.json(); } catch (_) {}
+        const apiOk = resp.ok && (!respJson || respJson.status !== false);
+        return { ok: apiOk, status: resp.status, detail: respJson && respJson.reason ? respJson.reason : "" };
+      }
+
       async function dispatchLiveWaGroup(woId, message, media = {}) {
         ensureConfigs();
         const token = (state.waConfig.apiToken || "").trim();
@@ -1681,16 +1712,58 @@
         if (!token || !url || !url.startsWith("https://") || !target) {
           return { live: false, statusText: "Siap Dihubungkan (Isi Token WA)" };
         }
+        const includePhotos = state.waConfig.autoIncludePhotos !== false;
+        const beforePhoto = includePhotos && media.beforePhoto ? media.beforePhoto : "";
+        const afterPhoto = includePhotos && media.afterPhoto ? media.afterPhoto : "";
+        const safeId = (woId || "WO").replace(/[^A-Za-z0-9_-]/g, "_");
+        const isFonnte = /fonnte\.com/i.test(url) || /fonnte/i.test(state.waConfig.provider || "");
+
         try {
-          const payload = { target, message };
-          if (media.beforePhoto) payload.before_photo = media.beforePhoto;
-          if (media.afterPhoto) payload.after_photo = media.afterPhoto;
+          if (isFonnte) {
+            if (beforePhoto && afterPhoto) {
+              const beforeCaption = [
+                `📸 *DOKUMENTASI SEBELUM (BEFORE) — e-electricsmart*`,
+                `No WO: *${woId}*`,
+                media.area ? `Area Kerja: ${media.area}` : "",
+                media.equipment ? `Equipment: ${media.equipment}` : ""
+              ].filter(Boolean).join("\n");
+              const r1 = await sendFonntePacket(url, token, target, beforeCaption, beforePhoto, `${safeId}_BEFORE.jpg`);
+              await new Promise(resolve => setTimeout(resolve, 1200));
+              const r2 = await sendFonntePacket(url, token, target, message, afterPhoto, `${safeId}_AFTER.jpg`);
+              if (r1.ok && r2.ok) {
+                return { live: true, statusText: `HTTP ${r2.status} • Live Terkirim + Foto Before & After ke WA Group` };
+              }
+              if (r2.ok) {
+                return { live: true, statusText: `HTTP ${r2.status} • Terkirim + Foto After (Before: ${r1.detail || "HTTP " + r1.status})` };
+              }
+              return { live: false, statusText: `HTTP ${r2.status} • ${r2.detail || "Cek Token/JID WA"}` };
+            }
+            if (beforePhoto || afterPhoto) {
+              const photoToSend = afterPhoto || beforePhoto;
+              const tag = afterPhoto ? "AFTER" : "BEFORE";
+              const r = await sendFonntePacket(url, token, target, message, photoToSend, `${safeId}_${tag}.jpg`);
+              if (r.ok) {
+                return { live: true, statusText: `HTTP ${r.status} • Live Terkirim + Foto ${afterPhoto ? "After" : "Before"} ke WA Group` };
+              }
+              return { live: false, statusText: `HTTP ${r.status} • ${r.detail || "Cek Token/JID WA"}` };
+            }
+            const rTxt = await sendFonntePacket(url, token, target, message, "", "");
+            if (rTxt.ok) return { live: true, statusText: `HTTP ${rTxt.status} • Live Terkirim ke WA Group` };
+            return { live: false, statusText: `HTTP ${rTxt.status} • ${rTxt.detail || "Cek Token/JID WA"}` };
+          }
+
+          const payload = { target, message, include_photos: includePhotos };
+          if (beforePhoto) payload.before_photo = beforePhoto;
+          if (afterPhoto) payload.after_photo = afterPhoto;
           const resp = await fetch(url, {
             method: "POST",
             headers: { "Authorization": token, "Content-Type": "application/json" },
             body: JSON.stringify(payload)
           });
-          if (resp.ok) return { live: true, statusText: `HTTP ${resp.status} • Live Terkirim ke WA Group` };
+          if (resp.ok) {
+            const tag = beforePhoto && afterPhoto ? " + Foto Before & After" : (afterPhoto ? " + Foto After" : (beforePhoto ? " + Foto Before" : ""));
+            return { live: true, statusText: `HTTP ${resp.status} • Live Terkirim${tag} ke WA Group` };
+          }
           return { live: false, statusText: `HTTP ${resp.status} • Cek Token/JID WA` };
         } catch (err) {
           return { live: false, statusText: "Fallback Lokal (CORS/Jaringan — gunakan Edge Function)" };
@@ -3075,7 +3148,9 @@
             state.waLogs.unshift(logEntry);
             dispatchLiveWaGroup(wo.id, waCompleteMsg, {
               beforePhoto: wo.beforePhoto || "",
-              afterPhoto: wo.afterPhoto || ""
+              afterPhoto: wo.afterPhoto || "",
+              area: wo.area || "",
+              equipment: wo.equipment || ""
             }).then(res => {
               logEntry.status = res.statusText;
               saveState();
@@ -3375,6 +3450,8 @@
         document.getElementById("cfgWaProvider").value = state.waConfig.provider || "Fonnte API (Webhook)";
         document.getElementById("cfgWaToken").value = state.waConfig.apiToken || "";
         document.getElementById("cfgWaWebhookUrl").value = state.waConfig.webhookUrl || "https://api.fonnte.com/send";
+        const chkAutoPhotos = document.getElementById("cfgWaAutoIncludePhotos");
+        if (chkAutoPhotos) chkAutoPhotos.checked = state.waConfig.autoIncludePhotos !== false;
         document.getElementById("cfgSbUrl").value = state.cloudConfig.supabaseUrl || "";
         document.getElementById("cfgSbKey").value = state.cloudConfig.supabaseAnonKey || "";
         document.getElementById("waHeaderGroupName").textContent = state.waConfig.groupName;
@@ -3727,7 +3804,9 @@
           };
           state.waLogs.unshift(logEntry);
           dispatchLiveWaGroup(newWo.id, waMsg, {
-            beforePhoto: newWo.beforePhoto || ""
+            beforePhoto: newWo.beforePhoto || "",
+            area: newWo.area || "",
+            equipment: newWo.equipment || ""
           }).then(res => {
             logEntry.status = res.statusText;
             saveState();
@@ -3761,6 +3840,8 @@
         state.waConfig.provider = document.getElementById("cfgWaProvider").value;
         state.waConfig.apiToken = document.getElementById("cfgWaToken").value.trim();
         state.waConfig.webhookUrl = document.getElementById("cfgWaWebhookUrl").value.trim() || "https://api.fonnte.com/send";
+        const chkAutoPhotosSave = document.getElementById("cfgWaAutoIncludePhotos");
+        state.waConfig.autoIncludePhotos = chkAutoPhotosSave ? chkAutoPhotosSave.checked : true;
         state.cloudConfig.supabaseUrl = document.getElementById("cfgSbUrl").value.trim();
         state.cloudConfig.supabaseAnonKey = document.getElementById("cfgSbKey").value.trim();
         saveState();
