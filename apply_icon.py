@@ -24,4 +24,4 @@ bg_xml = os.path.join(base, "values", "ic_launcher_background.xml")
 if os.path.isfile(bg_xml):
     with open(bg_xml, "w", encoding="utf-8") as f:
         f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0A1922</color>\n</resources>\n')
-print("Custom e-electricsmart icon applied."
+print("Custom e-electricsmart icon applied.")
