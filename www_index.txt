@@ -1693,7 +1693,7 @@
         const { valid } = getSupabaseCreds();
         if (!valid || !woId) return false;
         try {
-          await sbRestRequest(`work_orders?wo_id=eq.${encodeURIComponent(woId)}`, {
+          await sbRestRequest(`work_orders?wo_number=eq.${encodeURIComponent(woId)}`, {
             method: "DELETE",
             expectEmpty: true
           });
