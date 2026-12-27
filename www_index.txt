@@ -789,7 +789,7 @@
           <div class="cyber-card rounded-2xl p-4">
             <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Total Jadwal 2027</div>
             <div id="pmKpiTotal" class="text-2xl font-extrabold text-cyan-300 mt-1">0</div>
-            <div class="text-[11px] text-slate-400 mt-0.5">261 hari kerja (Senin–Jumat)</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">250 hari kerja efektif (bebas Sabtu, Minggu &amp; Libur Nasional 2027)</div>
           </div>
           <div class="cyber-card rounded-2xl p-4">
             <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">PM Tanggal Aktif</div>
@@ -818,7 +818,7 @@
             </div>
             <div class="flex items-center gap-1.5">
               <button id="btnPmPrevDay" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">&larr; Prev</button>
-              <input id="pmFilterDate" type="date" min="2027-01-01" max="2027-12-31" value="2027-01-01" class="cyber-input rounded-lg px-2.5 py-1.5 text-xs font-mono" />
+              <input id="pmFilterDate" type="date" min="2027-01-01" max="2027-12-31" value="2027-01-04" class="cyber-input rounded-lg px-2.5 py-1.5 text-xs font-mono" />
               <button id="btnPmNextDay" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">Next &rarr;</button>
             </div>
           </div>
@@ -3921,15 +3921,38 @@
         { key: "CAP_BANK", name: "PM Capacitor Bank", intervalWorkdays: 20, intervalLabel: "Per 4 Minggu", areas: PM_TRAFO_CAP_AREAS, color: "bg-rose-500/20 text-rose-200 border-rose-400/40" }
       ];
 
+      // Daftar Resmi 18 Hari Libur Nasional Indonesia Tahun 2027 (SKB 3 Menteri)
+      const ID_NATIONAL_HOLIDAYS_2027 = {
+        "2027-01-01": "Tahun Baru 2027 Masehi",
+        "2027-01-05": "Isra Mikraj Nabi Muhammad SAW 1448 H",
+        "2027-02-06": "Tahun Baru Imlek 2578 Kongzili",
+        "2027-03-08": "Hari Suci Nyepi (Tahun Baru Saka 1949)",
+        "2027-03-10": "Hari Raya Idulfitri 1448 H",
+        "2027-03-11": "Hari Raya Idulfitri 1448 H",
+        "2027-03-26": "Wafat Yesus Kristus",
+        "2027-03-28": "Kebangkitan Yesus Kristus (Paskah)",
+        "2027-05-01": "Hari Buruh Internasional",
+        "2027-05-06": "Kenaikan Yesus Kristus",
+        "2027-05-17": "Hari Raya Iduladha 1448 H",
+        "2027-05-20": "Hari Raya Waisak 2571 BE",
+        "2027-06-01": "Hari Lahir Pancasila",
+        "2027-06-06": "1 Muharam Tahun Baru Islam 1449 H",
+        "2027-08-15": "Maulid Nabi Muhammad SAW",
+        "2027-08-17": "Proklamasi Kemerdekaan RI",
+        "2027-12-25": "Kelahiran Yesus Kristus (Natal)",
+        "2027-12-26": "Isra Mikraj Nabi Muhammad SAW 1449 H"
+      };
+
       function generatePmSchedule2027() {
-        // Kumpulkan seluruh hari kerja Senin-Jumat (Mon=1 .. Fri=5) dari 1 Jan 2027 s/d 31 Des 2027
+        // Kumpulkan seluruh hari kerja efektif Senin-Jumat (bebas Sabtu, Minggu & Hari Libur Nasional Indonesia 2027)
         const workdays = [];
         const start = new Date(Date.UTC(2027, 0, 1));
         for (let d = 0; d < 365; d++) {
           const dt = new Date(start.getTime() + d * 86400000);
           const dow = dt.getUTCDay();
-          if (dow >= 1 && dow <= 5) {
-            workdays.push(dt.toISOString().slice(0, 10));
+          const iso = dt.toISOString().slice(0, 10);
+          if (dow >= 1 && dow <= 5 && !ID_NATIONAL_HOLIDAYS_2027[iso]) {
+            workdays.push(iso);
           }
         }
         // Distribusi seimbang (minimum-load per hari kerja) agar beban harian serendah dan serata mungkin
@@ -4000,7 +4023,7 @@
         const todayIso = `${y}-${m}-${d}`;
         if (todayIso >= "2027-01-01" && todayIso <= "2027-12-31") return todayIso;
         const inp = document.getElementById("pmFilterDate");
-        return (inp && inp.value >= "2027-01-01" && inp.value <= "2027-12-31") ? inp.value : "2027-01-01";
+        return (inp && inp.value >= "2027-01-01" && inp.value <= "2027-12-31") ? inp.value : "2027-01-04";
       }
 
       function formatIndoDate(iso) {
@@ -4221,11 +4244,14 @@
 
         const container = document.getElementById("pmScheduleList");
         if (filtered.length === 0) {
-          const selDt = new Date((selDate || "2027-01-01") + "T00:00:00Z");
+          const selDt = new Date((selDate || "2027-01-04") + "T00:00:00Z");
+          const holidayName = pmViewMode === "daily" ? ID_NATIONAL_HOLIDAYS_2027[selDate] : "";
           const isWeekend = pmViewMode === "daily" && (selDt.getUTCDay() === 0 || selDt.getUTCDay() === 6);
-          container.innerHTML = isWeekend
-            ? `<div class="p-8 text-center text-xs text-amber-300 font-semibold">Hari Libur PM (${formatIndoDate(selDate)}) — Jadwal PM hanya dilaksanakan pada hari Senin s/d Jumat.</div>`
-            : `<div class="p-8 text-center text-xs text-slate-400">Tidak ada jadwal PM yang cocok dengan filter saat ini.</div>`;
+          container.innerHTML = holidayName
+            ? `<div class="p-8 text-center text-xs text-rose-300 font-semibold">Hari Libur Nasional (${formatIndoDate(selDate)} — ${escapeHtml(holidayName)}) — Tidak ada aktivitas PM pada Sabtu, Minggu, dan Hari Libur Nasional Indonesia 2027.</div>`
+            : isWeekend
+              ? `<div class="p-8 text-center text-xs text-amber-300 font-semibold">Hari Libur Akhir Pekan (${formatIndoDate(selDate)}) — Jadwal PM hanya dilaksanakan pada hari kerja efektif Senin s/d Jumat (bebas Libur Nasional).</div>`
+              : `<div class="p-8 text-center text-xs text-slate-400">Tidak ada jadwal PM yang cocok dengan filter saat ini.</div>`;
           return;
         }
 
