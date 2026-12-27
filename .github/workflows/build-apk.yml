@@ -39,6 +39,11 @@ jobs:
       - name: Configure Native Android Bridge & Permissions
         run: python3 configure_android.txt
 
+      - name: Apply custom e-electricsmart app icon
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 apply_icon.py
+
       - name: Build Debug APK
         working-directory: android
         run: |
