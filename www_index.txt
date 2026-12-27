@@ -216,6 +216,11 @@
             <i data-lucide="plus-circle" class="w-4 h-4"></i>
             <span class="hidden sm:inline">Notifikasi</span>
           </button>
+          <button id="btnPhoneNotifCenter" type="button" title="Pusat Notifikasi HP (WO &amp; PM)" class="relative inline-flex items-center gap-1.5 bg-slate-900 hover:bg-cyan-950/70 text-cyan-200 border border-cyan-500/35 font-bold text-xs px-3 py-2 rounded-xl transition">
+            <i data-lucide="bell-ring" class="w-4 h-4 text-amber-300"></i>
+            <span class="hidden md:inline">Alert</span>
+            <span id="badgePhoneAlerts" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold flex items-center justify-center shadow">0</span>
+          </button>
           <button id="btnLogout" type="button" title="Keluar Sesi" class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-rose-950/70 text-rose-300 border border-rose-500/35 font-bold text-xs px-3 py-2 rounded-xl transition">
             <i data-lucide="log-out" class="w-4 h-4"></i>
             <span class="hidden sm:inline">Keluar</span>
@@ -1542,6 +1547,7 @@
         if (!valid || sbSyncInFlight) return;
         sbSyncInFlight = true;
         try {
+          const prevWoIds = new Set((state.workOrders || []).map(w => w.id));
           const wos = await sbRestRequest("work_orders?select=*&order=created_at.desc&limit=200");
           if (Array.isArray(wos)) {
             state.workOrders = wos.map(r => ({
@@ -1590,6 +1596,9 @@
           }
           saveState();
           renderAll();
+          if (typeof handleCloudWoNotifications === "function") {
+            handleCloudWoNotifications(prevWoIds, state.workOrders);
+          }
           updateCloudBadge(true, "Cloud Live (Supabase)");
           if (!silent) showToast("Data berhasil disinkronkan dari Supabase Cloud.");
         } catch (err) {
@@ -3562,6 +3571,7 @@
         renderWaAndDocs();
         if (typeof renderPmView === "function") renderPmView();
         if (typeof renderProteksiView === "function") renderProteksiView();
+        if (typeof updatePhoneAlertBadge === "function") updatePhoneAlertBadge();
         if (window.lucide) lucide.createIcons();
       }
 
@@ -4558,12 +4568,13 @@
         document.getElementById("pmAlarmModalOverlay").classList.remove("hidden");
         if (window.lucide) lucide.createIcons();
 
-        if ("Notification" in window && Notification.permission === "granted") {
-          try {
-            new Notification(`Alarm PM Listrik (${formatIndoDate(iso)})`, {
-              body: listToShow.map(t => `${t.category} (${t.area})`).join(", ")
-            });
-          } catch (e) {}
+        if (typeof sendPhoneNotification === "function") {
+          sendPhoneNotification(
+            `📅 Jadwal PM Listrik (${formatIndoDate(iso)})`,
+            `${listToShow.length} tugas PM: ${listToShow.map(t => `${t.category} (${t.area})`).join(", ")}`,
+            `pm-alarm-${iso}`,
+            2027
+          );
         }
       }
 
@@ -4960,6 +4971,295 @@
 
 
       startPmAlarmWatcher();
+
+      // --- Sistem Notifikasi HP (Native Android Status Bar + Web/PWA Notification) ---
+      const SEEN_WO_STORAGE_KEY = "esmart_seen_wo_ids_v1";
+      let phoneNotifTimer = null;
+      let phoneNotifBaselineReady = false;
+      let startupReminderSent = false;
+
+      function ensurePhoneNotifConfig() {
+        if (!state.phoneNotif || typeof state.phoneNotif !== "object") {
+          state.phoneNotif = { enabled: true, intervalMin: 30, sound: true, lastReminderAt: 0 };
+        }
+        if (typeof state.phoneNotif.enabled !== "boolean") state.phoneNotif.enabled = true;
+        if (!Number.isFinite(Number(state.phoneNotif.intervalMin))) state.phoneNotif.intervalMin = 30;
+        if (typeof state.phoneNotif.sound !== "boolean") state.phoneNotif.sound = true;
+      }
+
+      function getSeenWoIds() {
+        try {
+          const arr = JSON.parse(localStorage.getItem(SEEN_WO_STORAGE_KEY) || "[]");
+          return new Set(Array.isArray(arr) ? arr : []);
+        } catch (e) {
+          return new Set();
+        }
+      }
+
+      function saveSeenWoIds(idSet) {
+        try {
+          localStorage.setItem(SEEN_WO_STORAGE_KEY, JSON.stringify(Array.from(idSet).slice(-300)));
+        } catch (e) {}
+      }
+
+      function requestPhoneNotifPermission() {
+        if (window.AndroidNotif && typeof window.AndroidNotif.requestPermission === "function") {
+          try { window.AndroidNotif.requestPermission(); } catch (e) {}
+        }
+        if ("Notification" in window && Notification.permission === "default") {
+          Notification.requestPermission().then(perm => {
+            showToast(perm === "granted" ? "Izin notifikasi HP aktif!" : "Izin notifikasi ditolak di browser/HP.", perm === "granted" ? "success" : "error");
+          }).catch(() => {});
+        } else if (window.AndroidNotif) {
+          showToast("Permintaan izin notifikasi Android dikirim.");
+        } else if ("Notification" in window && Notification.permission === "granted") {
+          showToast("Izin notifikasi HP sudah aktif.");
+        } else {
+          showToast("Notifikasi suara & banner dalam aplikasi aktif.");
+        }
+      }
+
+      function sendPhoneNotification(title, body, tag, notifId) {
+        ensurePhoneNotifConfig();
+        const idNum = Number(notifId) || Math.floor(1000 + (Date.now() % 89000));
+        if (window.AndroidNotif && typeof window.AndroidNotif.showNotification === "function") {
+          try {
+            window.AndroidNotif.showNotification(String(title || "e-electricsmart"), String(body || ""), idNum);
+          } catch (e) {}
+        }
+        if ("Notification" in window && Notification.permission === "granted") {
+          try {
+            new Notification(String(title || "e-electricsmart"), {
+              body: String(body || ""),
+              icon: "icon-192.png",
+              tag: tag || `esmart-${idNum}`,
+              renotify: true
+            });
+          } catch (e) {}
+        }
+        if (state.phoneNotif.sound) {
+          playPmAlarmChime();
+        }
+      }
+
+      function getPendingAlertsSummary() {
+        const pendingWos = (state.workOrders || []).filter(w => w.status !== "CLOSED");
+        const todayIso = getActivePmDateIso();
+        const todayPmAll = PM_SCHEDULE_2027.filter(t => t.date === todayIso);
+        const pendingPm = todayPmAll.filter(t => (state.pmExecutions[t.id]?.status || "TERJADWAL") !== "SELESAI");
+        return { pendingWos, pendingPm, todayIso };
+      }
+
+      function updatePhoneAlertBadge() {
+        const badge = document.getElementById("badgePhoneAlerts");
+        if (!badge) return;
+        const { pendingWos, pendingPm } = getPendingAlertsSummary();
+        const total = pendingWos.length + pendingPm.length;
+        if (total > 0) {
+          badge.textContent = total > 99 ? "99+" : String(total);
+          badge.classList.remove("hidden");
+        } else {
+          badge.classList.add("hidden");
+        }
+      }
+
+      function handleCloudWoNotifications(prevWoIds, latestWos) {
+        ensurePhoneNotifConfig();
+        const seen = getSeenWoIds();
+        if (!phoneNotifBaselineReady) {
+          (latestWos || []).forEach(w => seen.add(w.id));
+          saveSeenWoIds(seen);
+          phoneNotifBaselineReady = true;
+          return;
+        }
+        if (!state.phoneNotif.enabled || !currentUser) return;
+        const newlyArrived = (latestWos || []).filter(w => w.id && !seen.has(w.id) && !prevWoIds.has(w.id) && w.status !== "CLOSED");
+        if (newlyArrived.length === 0) return;
+
+        newlyArrived.forEach(w => seen.add(w.id));
+        saveSeenWoIds(seen);
+
+        if (newlyArrived.length === 1) {
+          const w = newlyArrived[0];
+          const title = `⚡ WO Baru (${w.priority}) — ${w.area}`;
+          const body = `${w.equipment}: ${w.description || "Gangguan listrik"} (Pelapor: ${w.reporter})`;
+          sendPhoneNotification(title, body, `new-wo-${w.id}`, 3001);
+          showToast(`⚡ Notifikasi Baru: ${w.area} — ${w.equipment} (${w.priority})`);
+        } else {
+          const areas = Array.from(new Set(newlyArrived.map(w => w.area))).slice(0, 3).join(", ");
+          sendPhoneNotification(
+            `⚡ ${newlyArrived.length} Work Order Baru Masuk`,
+            `Area: ${areas}. Buka aplikasi e-electricsmart untuk tindak lanjut.`,
+            `new-wo-batch`,
+            3002
+          );
+          showToast(`⚡ ${newlyArrived.length} Work Order baru masuk dari Cloud!`);
+        }
+      }
+
+      function runPendingWorkAndPmReminder(forceNow) {
+        ensurePhoneNotifConfig();
+        if (!currentUser) return;
+        if (!forceNow && !state.phoneNotif.enabled) return;
+        const intervalMs = Math.max(0, Number(state.phoneNotif.intervalMin || 0)) * 60000;
+        if (!forceNow) {
+          if (intervalMs === 0 && startupReminderSent) return;
+          if (startupReminderSent && Date.now() - Number(state.phoneNotif.lastReminderAt || 0) < intervalMs) return;
+        }
+
+        const { pendingWos, pendingPm, todayIso } = getPendingAlertsSummary();
+        let sentAny = false;
+        if (pendingWos.length > 0) {
+          const emerg = pendingWos.filter(w => w.priority === "Emergency").length;
+          const urg = pendingWos.filter(w => w.priority === "Urgent").length;
+          const preview = pendingWos.slice(0, 2).map(w => `${w.area} (${w.equipment})`).join("; ");
+          const prioTxt = (emerg > 0 ? `${emerg} Emergency, ` : "") + (urg > 0 ? `${urg} Urgent • ` : "");
+          sendPhoneNotification(
+            `🔔 ${pendingWos.length} Work Order Belum Selesai`,
+            `${prioTxt}${preview}${pendingWos.length > 2 ? ` (+${pendingWos.length - 2} lainnya)` : ""}`,
+            "pending-wo-reminder",
+            4001
+          );
+          sentAny = true;
+        }
+        if (pendingPm.length > 0) {
+          const pmPreview = pendingPm.slice(0, 3).map(t => `${t.category} (${t.area})`).join(", ");
+          setTimeout(() => {
+            sendPhoneNotification(
+              `📅 ${pendingPm.length} Jadwal PM Belum Selesai (${formatIndoDate(todayIso)})`,
+              `${pmPreview}${pendingPm.length > 3 ? ` (+${pendingPm.length - 3} lainnya)` : ""}`,
+              "pending-pm-reminder",
+              4002
+            );
+          }, sentAny ? 1200 : 0);
+          sentAny = true;
+        }
+        if (sentAny) {
+          startupReminderSent = true;
+          state.phoneNotif.lastReminderAt = Date.now();
+          saveState();
+        }
+      }
+
+      function openPhoneNotifCenterModal() {
+        ensurePhoneNotifConfig();
+        const { pendingWos, pendingPm, todayIso } = getPendingAlertsSummary();
+        const permState = window.AndroidNotif
+          ? "Android Native Status Bar Siap"
+          : ("Notification" in window ? (Notification.permission === "granted" ? "Aktif (Diizinkan)" : (Notification.permission === "denied" ? "Diblokir Browser" : "Belum Diaktifkan")) : "Mode Suara & Banner Aplikasi");
+
+        const woListHtml = pendingWos.length === 0
+          ? `<div class="text-xs text-emerald-300 bg-emerald-950/40 border border-emerald-500/30 rounded-xl p-3">Semua Work Order sudah selesai (Closed).</div>`
+          : pendingWos.slice(0, 6).map(w => `
+              <div class="rounded-xl bg-slate-900/90 border border-slate-800 px-3 py-2 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-white truncate">${escapeHtml(w.id)} · ${escapeHtml(w.area)} — ${escapeHtml(w.equipment)}</div>
+                  <div class="text-[11px] text-slate-400 truncate">${escapeHtml(STATUS_META[w.status]?.label || w.status)} • Prioritas: ${escapeHtml(w.priority)}</div>
+                </div>
+                <button type="button" data-jump-wo="1" class="flex-shrink-0 px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-200 border border-cyan-400/35 text-[11px] font-bold">Buka</button>
+              </div>
+            `).join("");
+
+        const pmListHtml = pendingPm.length === 0
+          ? `<div class="text-xs text-emerald-300 bg-emerald-950/40 border border-emerald-500/30 rounded-xl p-3">Tidak ada jadwal PM tertunda pada ${escapeHtml(formatIndoDate(todayIso))}.</div>`
+          : pendingPm.map(t => `
+              <div class="rounded-xl bg-slate-900/90 border border-slate-800 px-3 py-2 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-white truncate">${escapeHtml(t.category)} — Area ${escapeHtml(t.area)}</div>
+                  <div class="text-[11px] text-slate-400">${escapeHtml(t.intervalLabel)} • Status: ${escapeHtml(state.pmExecutions[t.id]?.status || "TERJADWAL")}</div>
+                </div>
+                <button type="button" data-jump-pm="1" class="flex-shrink-0 px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-200 border border-amber-400/35 text-[11px] font-bold">Lihat PM</button>
+              </div>
+            `).join("");
+
+        openModal("Pusat Notifikasi HP (WO & PM)", `
+          <div class="space-y-4 text-xs">
+            <div class="rounded-xl bg-slate-950/80 border border-cyan-500/30 p-3.5 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <div class="font-bold text-cyan-200 text-sm">Notifikasi Handphone Otomatis</div>
+                  <div class="text-[11px] text-slate-400">Status Izin: <strong class="text-emerald-300">${escapeHtml(permState)}</strong></div>
+                </div>
+                <label class="inline-flex items-center gap-2 cursor-pointer">
+                  <input id="cfgPhoneNotifEnabled" type="checkbox" ${state.phoneNotif.enabled ? "checked" : ""} class="rounded border-cyan-400 text-cyan-500" />
+                  <span class="font-bold text-white">Aktif</span>
+                </label>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-300 mb-1">Pengingat WO/PM Belum Selesai</label>
+                  <select id="cfgPhoneNotifInterval" class="cyber-input w-full rounded-xl px-2.5 py-1.5 text-xs">
+                    <option value="15" ${Number(state.phoneNotif.intervalMin) === 15 ? "selected" : ""}>Setiap 15 Menit</option>
+                    <option value="30" ${Number(state.phoneNotif.intervalMin) === 30 ? "selected" : ""}>Setiap 30 Menit (Disarankan)</option>
+                    <option value="60" ${Number(state.phoneNotif.intervalMin) === 60 ? "selected" : ""}>Setiap 60 Menit</option>
+                    <option value="0" ${Number(state.phoneNotif.intervalMin) === 0 ? "selected" : ""}>Hanya Saat WO Baru / Buka App</option>
+                  </select>
+                </div>
+                <label class="flex items-center gap-2 self-end p-2 rounded-xl bg-slate-900 border border-slate-800 cursor-pointer">
+                  <input id="cfgPhoneNotifSound" type="checkbox" ${state.phoneNotif.sound ? "checked" : ""} class="rounded border-cyan-400 text-cyan-500" />
+                  <span class="font-semibold text-slate-200">Bunyi &amp; Getar HP</span>
+                </label>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <button id="btnReqPhoneNotifPerm" type="button" class="px-3 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold">Aktifkan Izin Notifikasi HP</button>
+                <button id="btnTestPhoneNotif" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/40 font-bold">Test Notifikasi HP</button>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="font-bold text-amber-300">Work Order Belum Selesai (${pendingWos.length})</div>
+              <div class="space-y-1.5 max-h-40 overflow-y-auto">${woListHtml}</div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="font-bold text-cyan-300">Jadwal PM Belum Selesai — ${escapeHtml(formatIndoDate(todayIso))} (${pendingPm.length})</div>
+              <div class="space-y-1.5 max-h-40 overflow-y-auto">${pmListHtml}</div>
+            </div>
+          </div>
+        `);
+
+        const saveNotifPrefs = () => {
+          state.phoneNotif.enabled = document.getElementById("cfgPhoneNotifEnabled").checked;
+          state.phoneNotif.intervalMin = Number(document.getElementById("cfgPhoneNotifInterval").value);
+          state.phoneNotif.sound = document.getElementById("cfgPhoneNotifSound").checked;
+          saveState();
+          showToast("Pengaturan notifikasi HP disimpan.");
+        };
+        document.getElementById("cfgPhoneNotifEnabled").addEventListener("change", saveNotifPrefs);
+        document.getElementById("cfgPhoneNotifInterval").addEventListener("change", saveNotifPrefs);
+        document.getElementById("cfgPhoneNotifSound").addEventListener("change", saveNotifPrefs);
+        document.getElementById("btnReqPhoneNotifPerm").addEventListener("click", requestPhoneNotifPermission);
+        document.getElementById("btnTestPhoneNotif").addEventListener("click", () => {
+          sendPhoneNotification(
+            "⚡ Test Notifikasi e-electricsmart",
+            `Aktif! Ada ${pendingWos.length} WO belum selesai & ${pendingPm.length} jadwal PM hari ini.`,
+            "test-phone-notif",
+            9001
+          );
+          showToast("Notifikasi test dikirim ke status bar HP.");
+        });
+        document.querySelectorAll("[data-jump-wo]").forEach(b => b.addEventListener("click", () => { closeModal(); switchTab("workorders"); }));
+        document.querySelectorAll("[data-jump-pm]").forEach(b => b.addEventListener("click", () => { closeModal(); switchTab("pm"); }));
+      }
+
+      function startPhoneNotifWatcher() {
+        const bellBtn = document.getElementById("btnPhoneNotifCenter");
+        if (bellBtn && !bellBtn._boundNotif) {
+          bellBtn._boundNotif = true;
+          bellBtn.addEventListener("click", openPhoneNotifCenterModal);
+        }
+        if (phoneNotifTimer) clearInterval(phoneNotifTimer);
+        setTimeout(() => {
+          if (currentUser) runPendingWorkAndPmReminder(false);
+        }, 4500);
+        phoneNotifTimer = setInterval(() => {
+          if (currentUser && document.visibilityState === "visible") {
+            runPendingWorkAndPmReminder(false);
+          }
+        }, 60000);
+      }
+
+      startPhoneNotifWatcher();
 
       initSupabaseClient();
       updateAuthUi();
