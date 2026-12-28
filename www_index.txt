@@ -88,9 +88,94 @@
     .electric-zap-badge { animation: zapFlicker 2.4s ease-in-out infinite; }
     .surge-ring-anim { animation: surgeRing 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
     body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+
+    /* === PUSH-BUTTON MENU & FLOATING BOTTOM-CENTER CREATE WO === */
+    .push-nav-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      overflow-x: auto;
+      padding: 0.55rem 0.75rem;
+      scrollbar-width: none;
+    }
+    .push-nav-bar::-webkit-scrollbar { display: none; }
+    .push-nav-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.48rem 0.85rem;
+      border-radius: 0.75rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      white-space: nowrap;
+      color: #cbd5e1;
+      background: linear-gradient(180deg, #162238 0%, #0d1628 100%);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      box-shadow: 0 3px 0 #07101f, 0 5px 12px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+    .push-nav-btn:hover {
+      color: #f8fafc;
+      border-color: rgba(34, 211, 238, 0.55);
+      background: linear-gradient(180deg, #1d2f4d 0%, #101c33 100%);
+    }
+    .push-nav-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #07101f, 0 2px 6px rgba(2, 6, 23, 0.5);
+    }
+    .push-nav-btn.is-active {
+      color: #020617;
+      background: linear-gradient(180deg, #38f2d8 0%, #06b6d4 100%);
+      border-color: #67e8f9;
+      box-shadow: 0 3px 0 #0e7490, 0 0 16px rgba(34, 211, 238, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+    .push-nav-btn.is-active:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #0e7490, 0 0 10px rgba(34, 211, 238, 0.35);
+    }
+    .bottom-fab-dock {
+      position: fixed;
+      left: 50%;
+      bottom: max(14px, env(safe-area-inset-bottom, 14px));
+      transform: translateX(-50%);
+      z-index: 45;
+      pointer-events: none;
+    }
+    .fab-create-wo {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.72rem 1.45rem;
+      border-radius: 9999px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      letter-spacing: 0.04em;
+      color: #020617;
+      background: linear-gradient(135deg, #22d3ee 0%, #34d399 55%, #10b981 100%);
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      box-shadow: 0 6px 0 #047857, 0 10px 28px rgba(16, 185, 129, 0.48), 0 0 22px rgba(34, 211, 238, 0.4);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.18s ease;
+      cursor: pointer;
+    }
+    .fab-create-wo:hover {
+      filter: brightness(1.07);
+      transform: translateY(-1px);
+    }
+    .fab-create-wo:active, .fab-create-wo.is-active-fab {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #047857, 0 4px 16px rgba(16, 185, 129, 0.55);
+    }
+    #appShell main {
+      padding-bottom: 5.75rem;
+    }
+    @media print {
+      .bottom-fab-dock { display: none !important; }
+    }
   </style>
-  <link rel="icon" type="image/png" href="icon-192.png" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -212,10 +297,7 @@
               <div id="hdrUserRole" class="text-[10px] font-semibold text-cyan-300 uppercase tracking-wider">-</div>
             </div>
           </div>
-          <button id="btnQuickNewWo" type="button" class="inline-flex items-center gap-1.5 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-extrabold text-xs px-3 py-2 rounded-xl transition shadow-md">
-            <i data-lucide="plus-circle" class="w-4 h-4"></i>
-            <span class="hidden sm:inline">Notifikasi</span>
-          </button>
+          <button id="btnQuickNewWo" type="button" class="hidden" aria-hidden="true"></button>
           <button id="btnPhoneNotifCenter" type="button" title="Pusat Notifikasi HP (WO &amp; PM)" class="relative inline-flex items-center gap-1.5 bg-slate-900 hover:bg-cyan-950/70 text-cyan-200 border border-cyan-500/35 font-bold text-xs px-3 py-2 rounded-xl transition">
             <i data-lucide="bell-ring" class="w-4 h-4 text-amber-300"></i>
             <span class="hidden md:inline">Alert</span>
@@ -228,42 +310,38 @@
         </div>
       </div>
 
-      <!-- Navigation Bar -->
-      <nav class="bg-slate-950/95 border-t border-cyan-500/15">
-        <div class="max-w-7xl mx-auto px-3 sm:px-6 flex items-center gap-1 overflow-x-auto tab-scroll">
-          <button type="button" data-tab="dashboard" class="nav-tab flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold whitespace-nowrap border-b-2 transition">
-            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+      <!-- Horizontal Push-Button Navigation Bar -->
+      <nav class="bg-slate-950/95 border-t border-cyan-500/20">
+        <div class="max-w-7xl mx-auto push-nav-bar">
+          <button type="button" data-tab="dashboard" class="nav-tab push-nav-btn">
+            <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>
             <span>Dashboard</span>
           </button>
-          <button type="button" data-tab="workorders" class="nav-tab flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold whitespace-nowrap border-b-2 transition">
-            <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+          <button type="button" data-tab="workorders" class="nav-tab push-nav-btn">
+            <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i>
             <span>Work Order</span>
             <span id="badgeActiveWo" class="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-extrabold">0</span>
           </button>
-          <button type="button" data-tab="create" class="nav-tab flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold whitespace-nowrap border-b-2 transition">
-            <i data-lucide="bell-plus" class="w-4 h-4"></i>
-            <span>Input Notifikasi</span>
-          </button>
-          <button type="button" data-tab="pm" class="nav-tab flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold whitespace-nowrap border-b-2 transition">
-            <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+          <button type="button" data-tab="pm" class="nav-tab push-nav-btn">
+            <i data-lucide="calendar-clock" class="w-3.5 h-3.5"></i>
             <span>Jadwal PM 2027</span>
             <span id="badgePmToday" class="text-[10px] px-1.5 py-0.5 rounded-full bg-cyan-400 text-slate-950 font-extrabold">0</span>
           </button>
-          <button type="button" data-tab="proteksi" class="nav-tab flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold whitespace-nowrap border-b-2 transition">
-            <i data-lucide="shield-alert" class="w-4 h-4"></i>
+          <button type="button" data-tab="proteksi" class="nav-tab push-nav-btn">
+            <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
             <span>Setting Proteksi</span>
           </button>
-          <button type="button" data-tab="reports" class="nav-tab flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold whitespace-nowrap border-b-2 transition">
-            <i data-lucide="file-bar-chart-2" class="w-4 h-4"></i>
-            <span>Report Bulanan</span>
+          <button type="button" data-tab="reports" class="nav-tab push-nav-btn">
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+            <span>Laporan Harian</span>
           </button>
-          <button type="button" data-tab="ratings" class="nav-tab flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold whitespace-nowrap border-b-2 transition">
-            <i data-lucide="star" class="w-4 h-4"></i>
+          <button type="button" data-tab="ratings" class="nav-tab push-nav-btn">
+            <i data-lucide="star" class="w-3.5 h-3.5"></i>
             <span>Rating &amp; Personel</span>
           </button>
-          <button type="button" data-tab="wa_docs" class="nav-tab flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold whitespace-nowrap border-b-2 transition">
-            <i data-lucide="message-circle" class="w-4 h-4"></i>
-            <span>WA Group &amp; Dokumentasi</span>
+          <button type="button" data-tab="wa_docs" class="nav-tab push-nav-btn">
+            <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+            <span>WA Group &amp; Docs</span>
           </button>
         </div>
       </nav>
@@ -435,10 +513,20 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div class="sm:col-span-1">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div>
                 <label for="inpEquipment" class="block text-xs font-semibold text-cyan-200 mb-1">Equipment Tag / Mesin *</label>
                 <input id="inpEquipment" type="text" required placeholder="cth: MCC-PP1-04 / Pompa SWRO1" class="cyber-input w-full rounded-xl px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label for="inpSection" class="block text-xs font-semibold text-emerald-300 mb-1">Section (SAP TECO) *</label>
+                <select id="inpSection" required class="cyber-input w-full rounded-xl px-3 py-2 text-sm">
+                  <option value="Electrical" selected>Electrical</option>
+                  <option value="Mech">Mech</option>
+                  <option value="Mech KCPPU">Mech KCPPU</option>
+                  <option value="Mech RFBO">Mech RFBO</option>
+                  <option value="Mech refinery">Mech refinery</option>
+                </select>
               </div>
               <div>
                 <label for="inpCategory" class="block text-xs font-semibold text-cyan-200 mb-1">Kategori Kerusakan *</label>
@@ -514,16 +602,35 @@
       <section id="view-reports" class="tab-view hidden space-y-5">
         <div class="cyber-card rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-base sm:text-lg font-bold text-white">Report Bulanan Aktivitas Pekerjaan Listrik</h2>
-            <p class="text-xs text-slate-400">Rekapitulasi Work Order, penyelesaian per area kerja, kinerja personel, dan ekspor CSV / PDF</p>
+            <h2 class="text-base sm:text-lg font-bold text-white">Laporan Harian &amp; Bulanan — Format TECO SAP</h2>
+            <p class="text-xs text-slate-400">13 kolom standar Excel TECO SAP (wo, description, teknisi, date start/end, time start/end, duration, plant, section, teco_sap, namee, nik_teknisi)</p>
           </div>
           <div class="flex flex-wrap items-center gap-2 no-print">
+            <select id="reportMode" class="cyber-input text-xs sm:text-sm rounded-xl px-3 py-2 font-semibold text-cyan-200">
+              <option value="daily">Mode Harian (Per Tanggal)</option>
+              <option value="monthly" selected>Mode Bulanan</option>
+              <option value="all">Semua Periode</option>
+            </select>
+            <input id="reportDate" type="date" class="hidden cyber-input text-xs sm:text-sm rounded-xl px-3 py-2" />
             <input id="reportMonth" type="month" class="cyber-input text-xs sm:text-sm rounded-xl px-3 py-2" />
             <select id="reportFilterArea" class="cyber-input text-xs sm:text-sm rounded-xl px-3 py-2">
-              <option value="ALL">Semua Area</option>
+              <option value="ALL">Semua Plant/Area</option>
+            </select>
+            <select id="reportFilterSection" class="cyber-input text-xs sm:text-sm rounded-xl px-3 py-2">
+              <option value="ALL">Semua Section</option>
+              <option value="Electrical">Electrical</option>
+              <option value="Mech">Mech</option>
+              <option value="Mech KCPPU">Mech KCPPU</option>
+              <option value="Mech RFBO">Mech RFBO</option>
+              <option value="Mech refinery">Mech refinery</option>
+            </select>
+            <select id="reportFilterTeco" class="cyber-input text-xs sm:text-sm rounded-xl px-3 py-2">
+              <option value="ALL">Semua TECO SAP</option>
+              <option value="complete">TECO: complete</option>
+              <option value="Uncomplete">TECO: Uncomplete</option>
             </select>
             <button id="btnExportCsv" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition">
-              <i data-lucide="download" class="w-4 h-4"></i> Download CSV
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Export Excel/CSV SAP
             </button>
             <button id="btnPrintReport" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-extrabold transition">
               <i data-lucide="file-down" class="w-4 h-4"></i> Download PDF
@@ -589,19 +696,31 @@
           </div>
         </div>
 
-        <!-- Detailed Activity Log Table -->
+        <!-- Detailed Activity Log Table (13 Columns SAP TECO Standard) -->
         <div class="cyber-card rounded-2xl p-4 sm:p-5 overflow-x-auto">
-          <h3 class="text-sm font-bold text-white mb-3">Rincian Aktivitas Work Order Bulanan</h3>
-          <table class="w-full text-xs text-left border-collapse">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-white">Tabel Laporan Harian — 13 Kolom TECO SAP</h3>
+              <p class="text-[11px] text-slate-400">Geser ke samping untuk melihat seluruh 13 kolom. Officer/Foreman dapat klik status <strong class="text-emerald-300">teco_sap</strong> untuk toggle <code class="text-emerald-300">complete</code> / <code class="text-amber-300">Uncomplete</code>.</p>
+            </div>
+            <span id="repTecoBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">TECO Complete: 0 / 0</span>
+          </div>
+          <table class="w-full text-xs text-left border-collapse min-w-[1120px]">
             <thead>
-              <tr class="border-b border-cyan-500/25 text-cyan-300">
-                <th class="py-2 pr-3">No WO &amp; Tanggal</th>
-                <th class="py-2 px-2">Area</th>
-                <th class="py-2 px-2">Equipment &amp; Keluhan</th>
-                <th class="py-2 px-2">Prioritas</th>
-                <th class="py-2 px-2">Tim Pelaksana</th>
-                <th class="py-2 px-2">Status</th>
-                <th class="py-2 pl-2 text-right">Rating</th>
+              <tr class="border-b border-cyan-500/30 text-cyan-300 bg-slate-950/60">
+                <th class="py-2.5 px-2 font-mono">wo</th>
+                <th class="py-2.5 px-2">description</th>
+                <th class="py-2.5 px-2">teknisi</th>
+                <th class="py-2.5 px-2 font-mono">date start</th>
+                <th class="py-2.5 px-2 font-mono">date_ed</th>
+                <th class="py-2.5 px-2 font-mono">time start</th>
+                <th class="py-2.5 px-2 font-mono">time_end</th>
+                <th class="py-2.5 px-2 font-mono">duration</th>
+                <th class="py-2.5 px-2">plant</th>
+                <th class="py-2.5 px-2">section</th>
+                <th class="py-2.5 px-2">teco_sap</th>
+                <th class="py-2.5 px-2">namee</th>
+                <th class="py-2.5 px-2 font-mono">nik_teknisi</th>
               </tr>
             </thead>
             <tbody id="repDetailTableBody" class="divide-y divide-cyan-500/15"></tbody>
@@ -1074,6 +1193,14 @@
       </section>
 
     </main>
+
+    <!-- FLOATING BOTTOM-CENTER CREATE WO BUTTON -->
+    <div class="bottom-fab-dock no-print">
+      <button id="btnFabCreateWo" type="button" class="fab-create-wo" title="Buat Work Order / Input Notifikasi Baru">
+        <i data-lucide="plus-circle" class="w-5 h-5 stroke-[2.5]"></i>
+        <span>CREATE WO</span>
+      </button>
+    </div>
   </div>
 
   <!-- MODAL BACKDROP & CONTAINER -->
@@ -1550,32 +1677,46 @@
           const prevWoIds = new Set((state.workOrders || []).map(w => w.id));
           const wos = await sbRestRequest("work_orders?select=*&order=created_at.desc&limit=200");
           if (Array.isArray(wos)) {
-            state.workOrders = wos.map(r => ({
-              id: r.wo_number,
-              notifNo: r.notif_no || "",
-              createdAt: r.created_label || (r.created_at ? r.created_at.slice(0, 16).replace("T", " ") : nowLabel()),
-              reporter: r.reporter || "-",
-              area: r.area || "PP1",
-              equipment: r.equipment || "-",
-              category: r.category || "Lainnya",
-              priority: r.priority || "Normal",
-              description: r.description || "",
-              status: r.status || "WAITING_OFFICER",
-              beforePhoto: r.before_photo || "",
-              afterPhoto: r.after_photo || "",
-              officerId: r.officer_id || "",
-              officerNote: r.officer_note || "",
-              foremanId: r.foreman_id || "",
-              foremanNote: r.foreman_note || "",
-              slaTarget: r.sla_target || "",
-              lototoChecked: Boolean(r.lototo_checked),
-              teknisiId: r.teknisi_id || "",
-              teknisiFindings: r.teknisi_findings || "",
-              spareParts: r.spare_parts || "",
-              waSent: Boolean(r.wa_sent),
-              ratings: r.ratings || null,
-              timeline: Array.isArray(r.timeline) ? r.timeline : []
-            }));
+            state.workOrders = wos.map(r => {
+              const rawTl = Array.isArray(r.timeline) ? r.timeline : [];
+              const sapMeta = rawTl.find(t => t && t._sapMeta) || {};
+              const cleanTl = rawTl.filter(t => !t || !t._sapMeta);
+              return {
+                id: r.wo_number,
+                notifNo: r.notif_no || "",
+                createdAt: r.created_label || (r.created_at ? r.created_at.slice(0, 16).replace("T", " ") : nowLabel()),
+                reporter: r.reporter || "-",
+                area: r.area || "PP1",
+                section: sapMeta.section || "Electrical",
+                tecoSap: sapMeta.tecoSap || (r.status === "CLOSED" ? "complete" : "Uncomplete"),
+                dateStart: sapMeta.dateStart || "",
+                dateEnd: sapMeta.dateEnd || "",
+                timeStart: sapMeta.timeStart || "",
+                timeEnd: sapMeta.timeEnd || "",
+                duration: sapMeta.duration || "",
+                teknisiRekan: sapMeta.teknisiRekan || "",
+                nikTeknisi: sapMeta.nikTeknisi || "",
+                equipment: r.equipment || "-",
+                category: r.category || "Lainnya",
+                priority: r.priority || "Normal",
+                description: r.description || "",
+                status: r.status || "WAITING_OFFICER",
+                beforePhoto: r.before_photo || "",
+                afterPhoto: r.after_photo || "",
+                officerId: r.officer_id || "",
+                officerNote: r.officer_note || "",
+                foremanId: r.foreman_id || "",
+                foremanNote: r.foreman_note || "",
+                slaTarget: r.sla_target || "",
+                lototoChecked: Boolean(r.lototo_checked),
+                teknisiId: r.teknisi_id || "",
+                teknisiFindings: r.teknisi_findings || "",
+                spareParts: r.spare_parts || "",
+                waSent: Boolean(r.wa_sent),
+                ratings: r.ratings || null,
+                timeline: cleanTl
+              };
+            });
           }
           const stf = await sbRestRequest("staff_members?select=*&order=id.asc");
           if (Array.isArray(stf) && stf.length > 0) {
@@ -1641,7 +1782,21 @@
               spare_parts: wo.spareParts,
               wa_sent: wo.waSent,
               ratings: wo.ratings,
-              timeline: wo.timeline,
+              timeline: [
+                ...(Array.isArray(wo.timeline) ? wo.timeline.filter(t => !t || !t._sapMeta) : []),
+                {
+                  _sapMeta: true,
+                  section: wo.section || "Electrical",
+                  tecoSap: wo.tecoSap || (wo.status === "CLOSED" ? "complete" : "Uncomplete"),
+                  dateStart: wo.dateStart || "",
+                  dateEnd: wo.dateEnd || "",
+                  timeStart: wo.timeStart || "",
+                  timeEnd: wo.timeEnd || "",
+                  duration: wo.duration || "",
+                  teknisiRekan: wo.teknisiRekan || "",
+                  nikTeknisi: wo.nikTeknisi || ""
+                }
+              ],
               updated_at: new Date().toISOString()
             }
           });
@@ -2169,11 +2324,13 @@
 
         document.querySelectorAll(".nav-tab").forEach(btn => {
           const isActive = btn.getAttribute("data-tab") === tabId;
-          btn.classList.toggle("border-cyan-400", isActive);
-          btn.classList.toggle("text-cyan-300", isActive);
-          btn.classList.toggle("border-transparent", !isActive);
-          btn.classList.toggle("text-slate-400", !isActive);
+          btn.classList.toggle("is-active", isActive);
+          if (isActive && typeof btn.scrollIntoView === "function") {
+            try { btn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); } catch (e) {}
+          }
         });
+        const fabBtn = document.getElementById("btnFabCreateWo");
+        if (fabBtn) fabBtn.classList.toggle("is-active-fab", tabId === "create");
 
         saveState();
         renderAll();
@@ -2487,6 +2644,7 @@
                   <span><strong class="text-cyan-300">Teknisi:</strong> ${tek ? escapeHtml(tek.name) : "—"}</span>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
+                  ${canManageAdmin() ? `<button type="button" data-action="toggle-teco" data-wo="${wo.id}" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl ${(wo.tecoSap === "complete" || (!wo.tecoSap && wo.status === "CLOSED")) ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/45" : "bg-amber-500/15 text-amber-300 border-amber-400/40"} border text-xs font-bold transition"><i data-lucide="check-square" class="w-3.5 h-3.5"></i> TECO: ${(wo.tecoSap === "complete" || (!wo.tecoSap && wo.status === "CLOSED")) ? "complete" : "Uncomplete"}</button>` : ""}
                   ${(wo.status === "WAITING_RATING" || wo.status === "CLOSED") ? `<button type="button" data-action="wa-complete" data-wo="${wo.id}" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-400/35 text-xs font-bold transition"><i data-lucide="send" class="w-3.5 h-3.5"></i> Report WA</button>` : ""}
                   ${actionBtn}
                   ${isAugeniUser() ? `<button type="button" data-action="delete-wo" data-wo="${wo.id}" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 border border-rose-400/40 text-xs font-bold transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus WO</button>` : ""}
@@ -2508,6 +2666,7 @@
             else if (act === "teknisi") openTeknisiModal(woId);
             else if (act === "rate") openRatingModal(woId);
             else if (act === "delete-wo") handleDeleteWo(woId);
+            else if (act === "toggle-teco") toggleTecoSap(woId);
             else if (act === "wa-complete") {
               const targetWo = state.workOrders.find(w => w.id === woId);
               if (targetWo) {
@@ -2523,14 +2682,95 @@
         });
       }
 
-      // ==================== MONTHLY REPORT ====================
+      // ==================== SAP TECO DAILY & MONTHLY REPORT ====================
+      function getStaffNik(staffObj) {
+        if (!staffObj) return "";
+        if (!state.staffNikMap) state.staffNikMap = {};
+        return state.staffNikMap[staffObj.id] || staffObj.nik || "";
+      }
+
+      function calcDurationHHMM(dateStart, timeStart, dateEnd, timeEnd) {
+        if (!timeStart || !timeEnd) return "";
+        const d1 = dateStart || new Date().toISOString().slice(0, 10);
+        const d2 = dateEnd || d1;
+        const t1 = new Date(`${d1}T${timeStart.slice(0, 5)}:00`);
+        const t2 = new Date(`${d2}T${timeEnd.slice(0, 5)}:00`);
+        if (isNaN(t1.getTime()) || isNaN(t2.getTime()) || t2 < t1) return "";
+        const diffMin = Math.round((t2.getTime() - t1.getTime()) / 60000);
+        const hh = String(Math.floor(diffMin / 60)).padStart(2, "0");
+        const mm = String(diffMin % 60).padStart(2, "0");
+        return `${hh}:${mm}`;
+      }
+
+      function getWoSapRow(w) {
+        const tek = getStaffById(w.teknisiId);
+        const tekNames = [tek ? tek.name : "", w.teknisiRekan || ""].filter(Boolean).join(", ");
+        const createdDate = (w.createdAt || "").slice(0, 10);
+        const createdTime = (w.createdAt && w.createdAt.length >= 16) ? w.createdAt.slice(11, 16) : "";
+        const compDate = (w.completedAt || "").slice(0, 10);
+        const compTime = (w.completedAt && w.completedAt.length >= 16) ? w.completedAt.slice(11, 16) : "";
+        const dStart = w.dateStart || createdDate;
+        const dEnd = w.dateEnd || compDate || (w.status === "CLOSED" ? createdDate : "");
+        const tStart = w.timeStart || createdTime;
+        const tEnd = w.timeEnd || compTime;
+        const dur = w.duration || calcDurationHHMM(dStart, tStart, dEnd, tEnd);
+        const teco = w.tecoSap || (w.status === "CLOSED" ? "complete" : "Uncomplete");
+        const nik = w.nikTeknisi || getStaffNik(tek) || "";
+        const descFull = w.equipment && w.equipment !== "-"
+          ? `${w.equipment} — ${w.description || ""}`
+          : (w.description || "");
+        return {
+          wo: w.notifNo || w.id,
+          description: descFull,
+          teknisi: tekNames || "-",
+          date_start: dStart,
+          date_ed: dEnd,
+          time_start: tStart,
+          time_end: tEnd,
+          duration: dur,
+          plant: w.area || "",
+          section: w.section || "Electrical",
+          teco_sap: teco,
+          namee: w.reporter || "",
+          nik_teknisi: nik
+        };
+      }
+
+      function toggleTecoSap(woId) {
+        if (!canManageAdmin()) {
+          showToast("Hanya Electrical Officer atau Foreman yang dapat mengubah status TECO SAP.", "error");
+          return;
+        }
+        const wo = state.workOrders.find(w => w.id === woId);
+        if (!wo) return;
+        const cur = wo.tecoSap || (wo.status === "CLOSED" ? "complete" : "Uncomplete");
+        wo.tecoSap = cur === "complete" ? "Uncomplete" : "complete";
+        saveState();
+        pushWoToSupabase(wo);
+        renderAll();
+        showToast(`Status TECO SAP ${wo.notifNo || wo.id} diubah menjadi "${wo.tecoSap}".`);
+      }
+
       function getMonthlyFilteredWos() {
+        const modeEl = document.getElementById("reportMode");
+        const mode = modeEl ? modeEl.value : "monthly";
         const ym = (document.getElementById("reportMonth").value || currentMonthStr()).slice(0, 7);
+        const dayEl = document.getElementById("reportDate");
+        const dayStr = (dayEl && dayEl.value) ? dayEl.value : new Date().toISOString().slice(0, 10);
         const fArea = document.getElementById("reportFilterArea").value || "ALL";
+        const fSecEl = document.getElementById("reportFilterSection");
+        const fSec = fSecEl ? fSecEl.value : "ALL";
+        const fTecoEl = document.getElementById("reportFilterTeco");
+        const fTeco = fTecoEl ? fTecoEl.value : "ALL";
         return state.workOrders.filter(w => {
-          const matchMonth = (w.createdAt || "").startsWith(ym);
+          const dRef = w.dateStart || (w.createdAt || "").slice(0, 10);
+          const matchPeriod = mode === "all" ? true : (mode === "daily" ? dRef === dayStr : dRef.startsWith(ym));
           const matchArea = fArea === "ALL" || w.area === fArea;
-          return matchMonth && matchArea;
+          const secVal = w.section || "Electrical";
+          const matchSec = fSec === "ALL" || secVal === fSec;
+          const tecoVal = w.tecoSap || (w.status === "CLOSED" ? "complete" : "Uncomplete");
+          const matchTeco = fTeco === "ALL" || tecoVal === fTeco;
+          return matchPeriod && matchArea && matchSec && matchTeco;
         });
       }
 
@@ -2593,41 +2833,45 @@
           `;
         }).join("");
 
-        // Detailed Activity Table
+        // Detailed Activity Table (13 SAP TECO Columns)
         const detailBody = document.getElementById("repDetailTableBody");
+        const tecoDoneCount = list.filter(w => (w.tecoSap || (w.status === "CLOSED" ? "complete" : "Uncomplete")) === "complete").length;
+        const tecoBadge = document.getElementById("repTecoBadge");
+        if (tecoBadge) tecoBadge.textContent = `TECO Complete: ${tecoDoneCount} / ${list.length}`;
+
         if (list.length === 0) {
-          detailBody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">Belum ada aktivitas Work Order pada periode bulan ini.</td></tr>`;
+          detailBody.innerHTML = `<tr><td colspan="13" class="py-8 text-center text-slate-400">Belum ada aktivitas Work Order pada periode ini.</td></tr>`;
         } else {
           detailBody.innerHTML = list.map(wo => {
-            const off = getStaffById(wo.officerId);
-            const frm = getStaffById(wo.foremanId);
-            const tek = getStaffById(wo.teknisiId);
-            const st = STATUS_META[wo.status];
-            const rateStr = wo.ratings ? `★ ${((wo.ratings.teknisi + wo.ratings.foreman + wo.ratings.officer) / 3).toFixed(1)}` : "—";
+            const row = getWoSapRow(wo);
+            const isComp = row.teco_sap === "complete";
+            const tecoHtml = canManageAdmin()
+              ? `<button type="button" data-toggle-teco="${wo.id}" class="px-2 py-0.5 rounded-full border text-[10px] font-bold cursor-pointer transition ${isComp ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/40 hover:bg-emerald-500/30" : "bg-amber-500/20 text-amber-300 border-amber-400/40 hover:bg-amber-500/30"}">${escapeHtml(row.teco_sap)}</button>`
+              : `<span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${isComp ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/40" : "bg-amber-500/20 text-amber-300 border-amber-400/40"}">${escapeHtml(row.teco_sap)}</span>`;
             return `
-              <tr class="text-slate-200 align-top">
-                <td class="py-2.5 pr-3">
-                  <div class="font-mono font-bold text-cyan-300">${escapeHtml(wo.id)}</div>
-                  ${wo.notifNo ? `<div class="font-mono text-[11px] text-emerald-300">Notif: ${escapeHtml(wo.notifNo)}</div>` : ""}
-                  <div class="text-[11px] text-slate-400">${escapeHtml(wo.createdAt)}</div>
-                </td>
-                <td class="py-2.5 px-2 font-bold text-white">${escapeHtml(wo.area)}</td>
-                <td class="py-2.5 px-2">
-                  <div class="font-semibold text-white">${escapeHtml(wo.equipment)}</div>
-                  <div class="text-[11px] text-slate-400">${escapeHtml(wo.description)}</div>
+              <tr class="text-slate-200 align-top hover:bg-cyan-950/25">
+                <td class="py-2.5 px-2 font-mono font-bold text-cyan-300 whitespace-nowrap">${escapeHtml(row.wo)}</td>
+                <td class="py-2.5 px-2 min-w-[220px]">
+                  <div class="font-medium text-white">${escapeHtml(row.description)}</div>
                   ${wo.teknisiFindings ? `<div class="text-[11px] text-emerald-300 mt-0.5">Tindakan: ${escapeHtml(wo.teknisiFindings)}</div>` : ""}
                 </td>
-                <td class="py-2.5 px-2 font-semibold">${escapeHtml(wo.priority)}</td>
-                <td class="py-2.5 px-2 text-[11px] space-y-0.5">
-                  <div>Off: ${off ? escapeHtml(off.name) : "-"}</div>
-                  <div>Frm: ${frm ? escapeHtml(frm.name) : "-"}</div>
-                  <div>Tek: ${tek ? escapeHtml(tek.name) : "-"}</div>
-                </td>
-                <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded-full border text-[10px] font-semibold ${st.badge}">${st.label}</span></td>
-                <td class="py-2.5 pl-2 text-right font-bold text-amber-400">${rateStr}</td>
+                <td class="py-2.5 px-2 whitespace-nowrap">${escapeHtml(row.teknisi)}</td>
+                <td class="py-2.5 px-2 font-mono whitespace-nowrap">${escapeHtml(row.date_start || "-")}</td>
+                <td class="py-2.5 px-2 font-mono whitespace-nowrap">${escapeHtml(row.date_ed || "-")}</td>
+                <td class="py-2.5 px-2 font-mono whitespace-nowrap">${escapeHtml(row.time_start || "-")}</td>
+                <td class="py-2.5 px-2 font-mono whitespace-nowrap">${escapeHtml(row.time_end || "-")}</td>
+                <td class="py-2.5 px-2 font-mono font-bold text-cyan-200 whitespace-nowrap">${escapeHtml(row.duration || "-")}</td>
+                <td class="py-2.5 px-2 font-bold text-white whitespace-nowrap">${escapeHtml(row.plant)}</td>
+                <td class="py-2.5 px-2 whitespace-nowrap text-emerald-200">${escapeHtml(row.section)}</td>
+                <td class="py-2.5 px-2 whitespace-nowrap">${tecoHtml}</td>
+                <td class="py-2.5 px-2 whitespace-nowrap">${escapeHtml(row.namee)}</td>
+                <td class="py-2.5 px-2 font-mono whitespace-nowrap text-slate-300">${escapeHtml(row.nik_teknisi || "-")}</td>
               </tr>
             `;
           }).join("");
+          detailBody.querySelectorAll("[data-toggle-teco]").forEach(btn => {
+            btn.addEventListener("click", () => toggleTecoSap(btn.getAttribute("data-toggle-teco")));
+          });
         }
       }
 
@@ -2672,21 +2916,22 @@
       }
 
       function exportMonthlyCsv() {
-        const ym = (document.getElementById("reportMonth").value || currentMonthStr()).slice(0, 7);
+        const modeEl = document.getElementById("reportMode");
+        const mode = modeEl ? modeEl.value : "monthly";
+        const periodTag = mode === "daily"
+          ? ((document.getElementById("reportDate") && document.getElementById("reportDate").value) || new Date().toISOString().slice(0, 10))
+          : (mode === "all" ? "ALL" : (document.getElementById("reportMonth").value || currentMonthStr()).slice(0, 7));
         const list = getMonthlyFilteredWos();
-        const headers = ["No Notifikasi","No WO","Tanggal","Area Kerja","Equipment","Kategori","Prioritas","Pelapor","Officer","Foreman","Teknisi","Status","Keluhan","Temuan & Tindakan","Material","Rating Rata-rata"];
+        const headers = ["wo","description","teknisi","date start","date_ed","time start","time_end","duration","plant","section","teco_sap","namee","nik_teknisi"];
         const esc = v => `"${String(v || "").replace(/"/g, '""')}"`;
         const rows = list.map(w => {
-          const off = getStaffById(w.officerId);
-          const frm = getStaffById(w.foremanId);
-          const tek = getStaffById(w.teknisiId);
-          const avg = w.ratings ? ((w.ratings.teknisi + w.ratings.foreman + w.ratings.officer) / 3).toFixed(2) : "0.00";
-          return [w.notifNo || "", w.id, w.createdAt, w.area, w.equipment, w.category, w.priority, w.reporter, off ? off.name : "", frm ? frm.name : "", tek ? tek.name : "", w.status, w.description, w.teknisiFindings, w.spareParts, avg].map(esc).join(",");
+          const r = getWoSapRow(w);
+          return [r.wo, r.description, r.teknisi, r.date_start, r.date_ed, r.time_start, r.time_end, r.duration, r.plant, r.section, r.teco_sap, r.namee, r.nik_teknisi].map(esc).join(",");
         });
         const csvContent = "\uFEFF" + headers.map(esc).join(",") + "\n" + rows.join("\n");
-        const filename = `Report_Bulanan_e-electricsmart_${ym}.csv`;
+        const filename = `Laporan_TECO_SAP_e-electricsmart_${periodTag}.csv`;
         triggerDownloadFile(filename, "text/csv", utf8ToBase64(csvContent), true);
-        showToast(`File CSV ${filename} berhasil diunduh.`);
+        showToast(`File Excel/CSV SAP (${list.length} baris) ${filename} berhasil diunduh.`);
       }
 
       // Pure-JS Zero-Dependency Multi-Page A4 PDF Builder (100% Offline Android & Desktop)
@@ -2945,7 +3190,7 @@
             <div>
               <h4 class="font-bold text-cyan-200 mb-2">Audit Trail / Timeline</h4>
               <div class="space-y-2 border-l-2 border-cyan-500/40 pl-3.5">
-                ${wo.timeline.map(t => `
+                ${(wo.timeline || []).filter(t => t && !t._sapMeta).map(t => `
                   <div>
                     <div class="text-[11px] font-bold text-white">${escapeHtml(t.actor)} <span class="font-normal text-slate-400">• ${escapeHtml(t.time)}</span></div>
                     <div class="text-xs text-slate-300">${escapeHtml(t.text)}</div>
@@ -3107,6 +3352,41 @@
               <label class="block text-xs font-semibold text-cyan-200 mb-1">Material / Spare Part Digunakan</label>
               <input id="txtSpareParts" type="text" class="cyber-input w-full rounded-xl px-3 py-2 text-sm" placeholder="Contoh: Kontaktor 32A, Thermal Overload Relay, Cable Ties" />
             </div>
+            <div class="bg-slate-950/60 border border-cyan-500/25 rounded-xl p-3 space-y-2.5">
+              <div class="text-[11px] font-bold text-cyan-300 uppercase tracking-wider">Data Waktu &amp; Personel TECO SAP</div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-300 mb-1">Date Start</label>
+                  <input id="inpTekDateStart" type="date" value="${escapeHtml(wo.dateStart || (wo.createdAt || "").slice(0, 10) || new Date().toISOString().slice(0, 10))}" class="cyber-input w-full rounded-lg px-2 py-1.5 text-xs font-mono" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-300 mb-1">Time Start</label>
+                  <input id="inpTekTimeStart" type="time" value="${escapeHtml(wo.timeStart || ((wo.createdAt && wo.createdAt.length >= 16) ? wo.createdAt.slice(11, 16) : "08:00"))}" class="cyber-input w-full rounded-lg px-2 py-1.5 text-xs font-mono" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-300 mb-1">Date End</label>
+                  <input id="inpTekDateEnd" type="date" value="${escapeHtml(wo.dateEnd || new Date().toISOString().slice(0, 10))}" class="cyber-input w-full rounded-lg px-2 py-1.5 text-xs font-mono" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-300 mb-1">Time End</label>
+                  <input id="inpTekTimeEnd" type="time" value="${escapeHtml(wo.timeEnd || new Date().toTimeString().slice(0, 5))}" class="cyber-input w-full rounded-lg px-2 py-1.5 text-xs font-mono" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div>
+                  <label class="block text-[11px] font-semibold text-emerald-300 mb-1">Duration (HH:MM)</label>
+                  <input id="inpTekDuration" type="text" value="${escapeHtml(wo.duration || "")}" placeholder="Otomatis HH:MM" class="cyber-input w-full rounded-lg px-2.5 py-1.5 text-xs font-mono" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-300 mb-1">Rekan Teknisi (Opsional)</label>
+                  <input id="inpTekRekan" type="text" value="${escapeHtml(wo.teknisiRekan || "")}" placeholder="cth: Ahmad / Rudi" class="cyber-input w-full rounded-lg px-2.5 py-1.5 text-xs" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-300 mb-1">NIK Teknisi (SAP)</label>
+                  <input id="inpTekNik" type="text" value="${escapeHtml(wo.nikTeknisi || getStaffNik(currentUser) || "")}" placeholder="cth: 10023456" class="cyber-input w-full rounded-lg px-2.5 py-1.5 text-xs font-mono" />
+                </div>
+              </div>
+            </div>
             <div class="border border-dashed border-emerald-500/40 rounded-xl p-3.5 bg-emerald-950/30 space-y-2.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <label class="text-xs font-bold text-emerald-300">Dokumentasi Foto Sesudah (After)</label>
@@ -3164,6 +3444,20 @@
         document.getElementById("inpAfterPhoto").addEventListener("change", handleAfterPhotoFile);
         document.getElementById("inpAfterDirectCam").addEventListener("change", handleAfterPhotoFile);
 
+        const syncTekDur = () => {
+          const d1 = document.getElementById("inpTekDateStart").value;
+          const t1 = document.getElementById("inpTekTimeStart").value;
+          const d2 = document.getElementById("inpTekDateEnd").value;
+          const t2 = document.getElementById("inpTekTimeEnd").value;
+          const calc = calcDurationHHMM(d1, t1, d2, t2);
+          if (calc) document.getElementById("inpTekDuration").value = calc;
+        };
+        ["inpTekDateStart", "inpTekTimeStart", "inpTekDateEnd", "inpTekTimeEnd"].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.addEventListener("change", syncTekDur);
+        });
+        syncTekDur();
+
         document.getElementById("btnCancelModal").addEventListener("click", closeModal);
         document.getElementById("formTeknisiAction").addEventListener("submit", e => {
           e.preventDefault();
@@ -3171,6 +3465,17 @@
           wo.teknisiId = currentUser.id;
           wo.teknisiFindings = document.getElementById("txtTeknisiFindings").value.trim();
           wo.spareParts = document.getElementById("txtSpareParts").value.trim();
+          wo.dateStart = document.getElementById("inpTekDateStart").value || (wo.createdAt || "").slice(0, 10);
+          wo.timeStart = document.getElementById("inpTekTimeStart").value || "";
+          wo.dateEnd = document.getElementById("inpTekDateEnd").value || new Date().toISOString().slice(0, 10);
+          wo.timeEnd = document.getElementById("inpTekTimeEnd").value || new Date().toTimeString().slice(0, 5);
+          wo.duration = document.getElementById("inpTekDuration").value.trim() || calcDurationHHMM(wo.dateStart, wo.timeStart, wo.dateEnd, wo.timeEnd);
+          wo.teknisiRekan = document.getElementById("inpTekRekan").value.trim();
+          wo.nikTeknisi = document.getElementById("inpTekNik").value.trim();
+          if (wo.nikTeknisi && currentUser) {
+            if (!state.staffNikMap) state.staffNikMap = {};
+            state.staffNikMap[currentUser.id] = wo.nikTeknisi;
+          }
           wo.afterPhoto = afterDataUrl;
           wo.completedAt = nowLabel();
           wo.waCompletionSent = sendWaComplete;
@@ -3415,6 +3720,10 @@
                 <input id="inpStaffPin" type="text" required value="${existing ? escapeHtml(existing.pin || "") : ""}" placeholder="cth: 3009" class="cyber-input w-full rounded-xl px-3 py-2 text-sm font-mono" />
               </div>
             </div>
+            <div>
+              <label for="inpStaffNik" class="block text-xs font-semibold text-cyan-200 mb-1">NIK Teknisi / Karyawan (Format TECO SAP)</label>
+              <input id="inpStaffNik" type="text" value="${existing ? escapeHtml(getStaffNik(existing)) : ""}" placeholder="cth: 10023456 (opsional)" class="cyber-input w-full rounded-xl px-3 py-2 text-sm font-mono" />
+            </div>
             <div class="flex justify-end gap-2 pt-2">
               <button type="button" id="btnCancelStaffModal" class="px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800 rounded-xl">Batal</button>
               <button type="submit" class="px-4 py-2 text-xs font-extrabold bg-emerald-400 hover:bg-emerald-300 text-slate-950 rounded-xl">${isEdit ? "Simpan Perubahan" : "Tambahkan Personel"}</button>
@@ -3430,7 +3739,9 @@
           const area = document.getElementById("inpStaffArea").value.trim() || role;
           const username = document.getElementById("inpStaffUsername").value.trim().toLowerCase();
           const pin = document.getElementById("inpStaffPin").value.trim();
+          const nikVal = (document.getElementById("inpStaffNik") && document.getElementById("inpStaffNik").value.trim()) || "";
           if (!name || !username || !pin) return;
+          if (!state.staffNikMap) state.staffNikMap = {};
 
           if (isEdit) {
             existing.name = name;
@@ -3438,17 +3749,22 @@
             existing.area = area;
             existing.username = username;
             existing.pin = pin;
+            existing.nik = nikVal;
+            state.staffNikMap[existing.id] = nikVal;
             pushStaffToSupabase(existing);
             showToast(`Data & otorisasi ${name} diperbarui.`);
           } else {
             const prefix = role === "Officer" ? "off" : (role === "Foreman" ? "frm" : (role === "User" ? "usr" : "tek"));
+            const newId = `${prefix}-${Date.now()}`;
+            state.staffNikMap[newId] = nikVal;
             const newMember = {
-              id: `${prefix}-${Date.now()}`,
+              id: newId,
               name,
               role,
               area,
               username,
               pin,
+              nik: nikVal,
               ratings: [],
               completedCount: 0,
               avgResponseMin: 0
@@ -3732,6 +4048,8 @@
       });
 
       document.getElementById("btnQuickNewWo").addEventListener("click", () => switchTab("create"));
+      const fabCreateWoEl = document.getElementById("btnFabCreateWo");
+      if (fabCreateWoEl) fabCreateWoEl.addEventListener("click", () => switchTab("create"));
       document.getElementById("btnViewAllWo").addEventListener("click", () => switchTab("workorders"));
       document.getElementById("btnViewAllRatings").addEventListener("click", () => switchTab("ratings"));
       document.getElementById("btnCancelCreate").addEventListener("click", () => switchTab("workorders"));
@@ -3745,8 +4063,26 @@
       document.getElementById("woFilterStatus").addEventListener("change", renderWorkOrders);
       document.getElementById("woFilterPriority").addEventListener("change", renderWorkOrders);
 
+      const repDateEl = document.getElementById("reportDate");
+      if (repDateEl && !repDateEl.value) repDateEl.value = new Date().toISOString().slice(0, 10);
+      const repModeEl = document.getElementById("reportMode");
+      const syncReportModeInputs = () => {
+        if (!repModeEl) return;
+        const m = repModeEl.value;
+        if (repDateEl) repDateEl.classList.toggle("hidden", m !== "daily");
+        document.getElementById("reportMonth").classList.toggle("hidden", m !== "monthly");
+      };
+      if (repModeEl) {
+        repModeEl.addEventListener("change", () => { syncReportModeInputs(); renderMonthlyReport(); });
+        syncReportModeInputs();
+      }
+      if (repDateEl) repDateEl.addEventListener("change", renderMonthlyReport);
       document.getElementById("reportMonth").addEventListener("change", renderMonthlyReport);
       document.getElementById("reportFilterArea").addEventListener("change", renderMonthlyReport);
+      const repSecEl = document.getElementById("reportFilterSection");
+      if (repSecEl) repSecEl.addEventListener("change", renderMonthlyReport);
+      const repTecoEl = document.getElementById("reportFilterTeco");
+      if (repTecoEl) repTecoEl.addEventListener("change", renderMonthlyReport);
       document.getElementById("btnExportCsv").addEventListener("click", exportMonthlyCsv);
       document.getElementById("btnPrintReport").addEventListener("click", exportMonthlyPdf);
 
@@ -3807,6 +4143,15 @@
           createdAt: nowLabel(),
           reporter: document.getElementById("inpReporter").value.trim(),
           area: document.getElementById("inpArea").value,
+          section: (document.getElementById("inpSection") && document.getElementById("inpSection").value) || "Electrical",
+          tecoSap: "Uncomplete",
+          dateStart: new Date().toISOString().slice(0, 10),
+          timeStart: new Date().toTimeString().slice(0, 5),
+          dateEnd: "",
+          timeEnd: "",
+          duration: "",
+          teknisiRekan: "",
+          nikTeknisi: "",
           equipment: document.getElementById("inpEquipment").value.trim(),
           category: document.getElementById("inpCategory").value,
           priority: document.getElementById("inpPriority").value,
